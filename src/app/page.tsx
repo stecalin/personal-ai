@@ -13,11 +13,11 @@ export default async function Home() {
       </div>
       <div className="flex gap-3">
         {user ? (
-          <Button render={<Link href="/dashboard" />}>Open</Button>
+          <Button nativeButton={false} render={<Link href="/dashboard" />}>Open</Button>
         ) : (
           <>
-            <Button render={<Link href="/signup" />}>Get started</Button>
-            <Button variant="ghost" render={<Link href="/login" />}>Log in</Button>
+            <Button nativeButton={false} render={<Link href="/signup" />}>Get started</Button>
+            <Button variant="ghost" nativeButton={false} render={<Link href="/login" />}>Log in</Button>
           </>
         )}
       </div>

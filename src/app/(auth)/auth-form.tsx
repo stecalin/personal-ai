@@ -34,7 +34,7 @@ export function AuthForm({ mode, next, googleEnabled }: { mode: "login" | "signu
             <Input id="password" name="password" type="password" minLength={8} autoComplete={isSignup ? "new-password" : "current-password"} required />
           </div>
           {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-          {state.message && <p className="text-sm text-muted-foreground">{state.message}</p>}
+          {state.message && <p role="status" className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">{state.message}</p>}
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? "Please wait…" : isSignup ? "Sign up" : "Log in"}
           </Button>
