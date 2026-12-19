@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-const PROTECTED = ["/dashboard", "/onboarding", "/chat", "/write", "/feed", "/memory", "/settings"];
+const PROTECTED = ["/dashboard", "/onboarding", "/chat", "/write", "/feed", "/memory", "/settings", "/profile"];
 const AUTH_PAGES = ["/login", "/signup"];
 
 export async function proxy(request: NextRequest) {
