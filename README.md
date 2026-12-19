@@ -35,8 +35,14 @@ tests/                 Unit + RLS tests
 4. **API keys:**
    - Anthropic: <https://platform.claude.com> → API keys.
    - Voyage AI: <https://dash.voyageai.com> → API keys (or set `EMBEDDINGS_PROVIDER=openai` and `OPENAI_API_KEY`).
-5. **Database:** migrations, pgvector and RLS arrive in Phase 2 (instructions will be added here).
-6. **Run:** `npm run dev` → <http://localhost:3000>.
+5. **Database:**
+   - In Supabase → *Database → Extensions*, enable **vector** (pgvector).
+   - In Supabase → *Connect*, copy the **Session pooler** URI into `.env.local` as `SUPABASE_DB_URL`.
+   - Run `npm run db:push` to apply everything in `supabase/migrations/` (tables, RLS policies, private `uploads` bucket, realtime).
+   - Run `npm run test:rls` to prove users can only see their own data (creates and deletes two throwaway users).
+6. **Auth:** in Supabase → *Authentication → URL Configuration*, set Site URL to `http://localhost:3000` and add `http://localhost:3000/**` to Redirect URLs. Email confirmation is on by default; Supabase's built-in mailer sends only a few emails per hour, so for local testing you can turn off *Confirm email* under *Authentication → Sign In / Providers → Email*.
+   Google login (optional): enable the Google provider in Supabase, then set `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`.
+7. **Run:** `npm run dev` → <http://localhost:3000>.
 
 The app runs without Supabase keys (auth is skipped) so you can see the scaffold right away.
 
@@ -47,6 +53,9 @@ The app runs without Supabase keys (auth is skipped) so you can see the scaffold
 | `npm run dev` | Dev server |
 | `npm run build` | Production build + typecheck |
 | `npm run lint` | ESLint |
+| `npm run typecheck` | Generate route types + `tsc` |
+| `npm run db:push` | Apply SQL migrations to your Supabase project |
+| `npm run test:rls` | Two-user Row Level Security check against your project |
 
 ## Security
 
