@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ClaudeUnavailableError } from "@/lib/ai/claude";
 import { embedAll, toVector } from "@/lib/embeddings";
 import { awardXp } from "@/lib/growth-server";
+import { refreshStyleProfile } from "@/lib/style/refresh";
 import { XP } from "@/lib/growth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { chunkText, approxTokens } from "./chunk";
@@ -176,10 +177,13 @@ export async function runJob(jobId: string): Promise<void> {
     const xp = (upload.kind === "journal" ? XP.journal : XP.upload)
       + Math.min(XP.maxWordsXpPerUpload, Math.floor(words / 100) * XP.perHundredWords)
       + factsAdded * XP.fact;
-    const label = upload.kind === "journal" ? "a new memory" : upload.filename;
+    const label = upload.kind === "journal" ? "a new memory" : upload.kind === "studio_edit" ? "your edited draft" : upload.filename;
     await event("upload_done", `Read ${label}`, { words, chunks: all.length, facts: factsAdded, facts_status: factsStatus, style_chunks: styleChunks }, xp);
     await awardXp(admin, userId, upload.ai_id, xp);
-    // Style profile refresh hooks in here in Phase 5 (styleChunks > 0).
+    if (styleChunks > 0) {
+      await setJob({ step: "updating style", progress: 99 });
+      await refreshStyleProfile(admin, userId, upload.ai_id).catch((e) => console.error("[style] refresh failed:", e));
+    }
     await setJob({ status: "done", step: "done", progress: 100 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";

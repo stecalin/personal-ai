@@ -11,7 +11,8 @@
     "db:push": "node --env-file=.env.local -e \"require('child_process').execSync('npx supabase db push --yes --remote='+process.env.SUPABASE_DB_URL,{stdio:'inherit'})\"",
     "test:rls": "node --env-file=.env.local scripts/rls-smoke.mjs",
     "test:ingest": "tsx --env-file=.env.local --conditions=react-server scripts/ingest-smoke.ts",
-    "test:chat": "tsx --env-file=.env.local --conditions=react-server scripts/chat-smoke.ts"
+    "test:chat": "tsx --env-file=.env.local --conditions=react-server scripts/chat-smoke.ts",
+    "test:style": "tsx --env-file=.env.local --conditions=react-server scripts/style-smoke.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

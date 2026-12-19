@@ -105,6 +105,7 @@ export function ChatClient({ aiName, aiAvatar, conversationId, initialMode, init
               {m.content ? <Markdown>{m.content}</Markdown> : m.streaming && !m.notice ? <p className="animate-pulse text-muted-foreground">Thinking…</p> : null}
               {m.notice && <p className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">{m.notice}</p>}
               {!!m.sources?.length && <Sources sources={m.sources} open={!!m.notice} />}
+              {!m.streaming && m.content && !m.notice && <Rate messageId={m.id} />}
             </div>
           </div>
         )))}
@@ -140,5 +141,25 @@ function Sources({ sources, open }: { sources: Source[]; open: boolean }) {
         ))}
       </ul>
     </details>
+  );
+}
+
+function Rate({ messageId }: { messageId: string }) {
+  const [rating, setRating] = useState<1 | -1 | null>(null);
+  // Only saved messages (uuid ids from the server) can be rated.
+  if (!/^[0-9a-f-]{36}$/.test(messageId)) return null;
+  const rate = (r: 1 | -1) => {
+    setRating(r);
+    fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "chat", rating: r, messageId }) });
+  };
+  return (
+    <div className="flex gap-1">
+      {([1, -1] as const).map((r) => (
+        <button key={r} type="button" aria-label={r === 1 ? "Good answer" : "Bad answer"} onClick={() => rate(r)}
+          className={cn("rounded px-1.5 text-sm transition", rating === r ? "bg-muted opacity-100" : "opacity-40 hover:opacity-100")}>
+          {r === 1 ? "👍" : "👎"}
+        </button>
+      ))}
+    </div>
   );
 }

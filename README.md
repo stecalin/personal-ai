@@ -103,6 +103,17 @@ flowchart LR
 
 Without Claude credits the chat still searches your memories and shows what it found, with a notice instead of a reply. `npm run test:chat` checks retrieval, prompt hardening and the no-credits path.
 
+## Style profile & Write Like Me
+
+Your style profile is computed from every chunk marked as a writing sample (emails you sent, your chat messages, documents with "Writing style" ticked, and drafts you edit in the studio).
+
+- **Free heuristics** (`src/lib/style/analyze.ts`): sentence length, greetings, sign-offs, emoji, "!!", "...", lowercase habits, contractions, repeated phrases → plain-language lines like *"You sign off with "Best," and use "!!" a lot."*
+- **Claude (optional)** adds tone, vocabulary, quirks and do/avoid rules, at most once every 15 minutes.
+- The profile is injected into **Be me** chat and the **Write like me** studio (Email, Text, Social post, Reply). Studio buttons: Copy, Regenerate, More like me, More formal, Shorter.
+- **Feedback loop:** 👍/👎 on drafts and chat replies (+XP). Saving an edited draft stores it as a new style sample and refreshes the profile.
+
+`npm run test:style` checks the analyzer and the profile refresh with a throwaway user.
+
 ## Security
 
 - Secrets live only in `.env.local` / Vercel env. The service-role and Anthropic keys are only read in server code (`server-only` imports).
