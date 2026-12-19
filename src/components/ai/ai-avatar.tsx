@@ -1,9 +1,9 @@
-import { COLORS, isColorId } from "@/lib/avatars";
 import { cn } from "@/lib/utils";
 
-export function AIAvatar({ avatar, color, className }: { avatar: string; color: string; className?: string }) {
+/** Emoji on a soft accent-tinted circle (uses the surrounding ThemeScope's --primary). */
+export function AIAvatar({ avatar, className }: { avatar: string; color?: string; className?: string }) {
   return (
-    <div className={cn("flex size-10 items-center justify-center rounded-full bg-gradient-to-br text-xl shadow-lg", COLORS[isColorId(color) ? color : "violet"], className)}>
+    <div className={cn("flex size-10 items-center justify-center rounded-full bg-primary/12 text-xl ring-1 ring-primary/25", className)}>
       {avatar}
     </div>
   );

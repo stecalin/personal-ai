@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const schema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  ANTHROPIC_API_KEY: z.string().min(1),
+  ANTHROPIC_API_KEY: z.string().optional(), // optional: Claude features degrade gracefully without it
   VOYAGE_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
   EMBEDDINGS_PROVIDER: z.enum(["voyage", "openai"]).default("voyage"),

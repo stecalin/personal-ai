@@ -56,6 +56,35 @@ The app runs without Supabase keys (auth is skipped) so you can see the scaffold
 | `npm run typecheck` | Generate route types + `tsc` |
 | `npm run db:push` | Apply SQL migrations to your Supabase project |
 | `npm run test:rls` | Two-user Row Level Security check against your project |
+| `npm run test:ingest` | End-to-end ingestion check (throwaway user) |
+
+## Feeding your AI (ingestion)
+
+Supported: `.txt` `.md` `.docx` `.pdf`, emails (`.eml`, `.mbox`), chats (WhatsApp `.txt` export, `.json`, `.csv`) and the Memory journal. Each upload has a category and "Knowledge" / "Writing style" toggles. Emails you sent and chat messages from you (matched by the names/emails you enter) become writing-style samples.
+
+**Why a job table + `after()`:** the browser uploads the file straight to a private Supabase Storage bucket, then `POST /api/uploads` records it and creates an `ingestion_jobs` row. Processing runs in the same Vercel function right after the response (`after()` from `next/server`), so there's no extra service to run or pay for. The job table makes it durable enough: chunk indices are deterministic, so a job that times out resumes where it stopped (`/api/jobs/run`, called when you open the Feed page or press Retry, up to 3 attempts).
+
+```mermaid
+flowchart LR
+  B[Browser] -- file --> S[(Storage: uploads/&lt;user&gt;/…)]
+  B -- POST /api/uploads --> R[Route handler]
+  R --> J[(ingestion_jobs)]
+  R -. after() .-> P[Pipeline]
+  P --> X[Extract text\npdf/docx/eml/mbox/chat]
+  X --> C[Chunk ~600 tokens\n80 overlap]
+  C --> E[Embed\nVoyage voyage-3.5 · 1024d]
+  E --> M[(memory_chunks\npgvector)]
+  C --> F[Claude: extract facts\noptional]
+  F --> FT[(facts)]
+  P --> G[(growth_events, XP)]
+  J & G -. Realtime .-> B
+```
+
+**Claude is optional.** Without an Anthropic key that has credits, uploads still get embedded and stored; fact extraction is skipped and the upload shows "facts paused (Claude unavailable)".
+
+**Voyage free tier:** without a payment method Voyage allows about 3 requests and 10K tokens per minute, so the pipeline sends small batches and waits on rate limits. Large files work but take a while (~2,500 words per minute).
+
+Scripts: `npm run test:ingest` runs a journal entry, a WhatsApp chat and an email through the real pipeline with a throwaway user.
 
 ## Security
 

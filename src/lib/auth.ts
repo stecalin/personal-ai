@@ -9,6 +9,7 @@ export interface AI {
   base: "regular" | "math" | "science" | "english";
   avatar: string;
   color: string;
+  theme_bg: string;
   level: number;
   xp: number;
   consent_at: string;
@@ -29,7 +30,7 @@ export async function requireUser() {
 
 export const getAI = cache(async (): Promise<AI | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.from("ais").select("id,name,base,avatar,color,level,xp,consent_at").maybeSingle();
+  const { data } = await supabase.from("ais").select("id,name,base,avatar,color,theme_bg,level,xp,consent_at").maybeSingle();
   return data as AI | null;
 });
 

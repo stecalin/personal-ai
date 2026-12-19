@@ -1,0 +1,21 @@
+import { after, NextResponse } from "next/server";
+import { z } from "zod";
+import { apiAuth } from "@/lib/api/guard";
+import { resumeJobs } from "@/lib/ingest/pipeline";
+
+export const maxDuration = 300;
+
+/** Resumes interrupted jobs; with uploadId, retries that upload (resetting its attempts). */
+export async function POST(req: Request) {
+  const auth = await apiAuth();
+  if ("error" in auth) return auth.error;
+  const { user, supabase } = auth;
+  const parsed = z.object({ uploadId: z.string().uuid().optional() }).safeParse(await req.json().catch(() => ({})));
+  const uploadId = parsed.success ? parsed.data.uploadId : undefined;
+  if (uploadId) {
+    await supabase.from("ingestion_jobs").update({ status: "queued", attempts: 0, error: null, progress: 0, step: "queued" }).eq("upload_id", uploadId);
+    await supabase.from("uploads").update({ status: "pending", error: null }).eq("id", uploadId);
+  }
+  after(() => resumeJobs(user.id, uploadId));
+  return NextResponse.json({ ok: true });
+}

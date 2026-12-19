@@ -13,8 +13,8 @@ export function BasePicker({ value, onChange }: { value: BaseId; onChange: (b: B
           aria-checked={value === b.id}
           onClick={() => onChange(b.id)}
           className={cn(
-            "rounded-xl border p-4 text-left transition hover:border-primary/60",
-            value === b.id ? "border-primary bg-primary/10 ring-2 ring-primary/30" : "border-border",
+            "rounded-lg border p-4 text-left transition hover:border-primary/50",
+            value === b.id ? "border-primary bg-primary/5" : "border-border",
           )}
         >
           <div className="text-2xl">{b.emoji}</div>

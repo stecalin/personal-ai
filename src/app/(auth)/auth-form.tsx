@@ -11,9 +11,9 @@ export function AuthForm({ mode, next, googleEnabled }: { mode: "login" | "signu
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "login" ? login : signup, {});
   const isSignup = mode === "signup";
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full max-w-sm border-0 bg-transparent shadow-none ring-0">
       <CardHeader>
-        <CardTitle className="text-2xl">{isSignup ? "Create your AI" : "Welcome back"}</CardTitle>
+        <CardTitle className="text-2xl font-medium tracking-tight">{isSignup ? "Create your AI" : "Welcome back"}</CardTitle>
         <CardDescription>{isSignup ? "Sign up to start building an AI that knows you." : "Log in to talk to your AI."}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -34,7 +34,7 @@ export function AuthForm({ mode, next, googleEnabled }: { mode: "login" | "signu
             <Input id="password" name="password" type="password" minLength={8} autoComplete={isSignup ? "new-password" : "current-password"} required />
           </div>
           {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-          {state.message && <p className="text-sm text-emerald-500">{state.message}</p>}
+          {state.message && <p className="text-sm text-muted-foreground">{state.message}</p>}
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? "Please wait…" : isSignup ? "Sign up" : "Log in"}
           </Button>

@@ -1,25 +1,24 @@
+import Link from "next/link";
 import { AIAvatar } from "@/components/ai/ai-avatar";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { ThemeScope } from "@/components/ai/theme-scope";
 import { requireAI } from "@/lib/auth";
 import { NavLinks } from "./nav-links";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { ai } = await requireAI();
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
-          <AIAvatar avatar={ai.avatar} color={ai.color} className="size-8 text-base" />
-          <span className="hidden font-semibold sm:inline">{ai.name}</span>
-          <div className="mx-2 min-w-0 flex-1"><NavLinks /></div>
-          <ThemeToggle />
-          <form action="/auth/signout" method="post">
-            <Button variant="ghost" size="sm" type="submit">Sign out</Button>
-          </form>
-        </div>
+    <ThemeScope bg={ai.theme_bg} accent={ai.color} className="min-h-screen">
+      <header className="mx-auto flex w-full max-w-5xl items-center gap-4 px-5 py-5">
+        <Link href="/dashboard" className="flex items-center gap-2.5">
+          <AIAvatar avatar={ai.avatar} className="size-8 text-base" />
+          <span className="hidden text-sm font-medium sm:inline">{ai.name}</span>
+        </Link>
+        <div className="min-w-0 flex-1"><NavLinks /></div>
+        <form action="/auth/signout" method="post">
+          <button type="submit" className="text-sm text-muted-foreground transition hover:text-foreground">Sign out</button>
+        </form>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">{children}</main>
-    </div>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-16">{children}</main>
+    </ThemeScope>
   );
 }
