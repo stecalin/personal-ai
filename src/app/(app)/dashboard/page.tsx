@@ -1,31 +1,31 @@
-import Link from "next/link";
-import { AIAvatar } from "@/components/ai/ai-avatar";
 import { requireAI } from "@/lib/auth";
-import { BASES } from "@/lib/bases";
-import { levelForXp } from "@/lib/growth";
+import { BACKGROUNDS, isBackgroundId } from "@/lib/avatars";
+import type { GrowthStats } from "@/lib/growth";
+import { createClient } from "@/lib/supabase/server";
+import type { StyleProfile } from "@/lib/style/refresh";
+import { DashboardClient } from "./dashboard-client";
+import type { EventRow, FactRow, UploadLite } from "./types";
 
 export default async function DashboardPage() {
-  const { ai } = await requireAI();
-  const base = BASES[ai.base];
-  const lvl = levelForXp(ai.xp);
+  const { user, ai } = await requireAI();
+  const supabase = await createClient();
+  const [stats, facts, uploads, events, style] = await Promise.all([
+    supabase.rpc("growth_stats", { target_ai: ai.id }),
+    supabase.from("facts").select("id,subject,predicate,object,subject_type,object_type,category").eq("ai_id", ai.id).order("created_at", { ascending: false }).limit(300),
+    supabase.from("uploads").select("id,filename,category,status,kind").eq("ai_id", ai.id).order("created_at", { ascending: false }).limit(60),
+    supabase.from("growth_events").select("id,type,title,created_at,xp_delta").eq("ai_id", ai.id).order("created_at", { ascending: false }).limit(30),
+    supabase.from("style_profiles").select("profile_json,sample_count").eq("ai_id", ai.id).maybeSingle(),
+  ]);
   return (
-    <div className="max-w-2xl space-y-10 pt-10">
-      <div className="space-y-5">
-        <AIAvatar avatar={ai.avatar} className="size-16 text-4xl" />
-        <div className="space-y-1">
-          <h1 className="text-3xl font-medium tracking-tight">{ai.name}</h1>
-          <p className="text-muted-foreground">Level {lvl.level} · {lvl.name} · {base.name}</p>
-        </div>
-        <div className="space-y-1.5">
-          <div className="h-1 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round(lvl.progress * 100)}%` }} />
-          </div>
-          <p className="text-xs text-muted-foreground">{ai.xp} XP{lvl.next ? ` · ${lvl.next.xp - ai.xp} to ${lvl.next.name}` : ""}</p>
-        </div>
-      </div>
-      <p className="text-muted-foreground">
-        <Link href="/feed" className="text-foreground underline underline-offset-4">Feed it</Link> your writing and memories to help it grow.
-      </p>
-    </div>
+    <DashboardClient
+      userId={user.id}
+      ai={ai}
+      dark={isBackgroundId(ai.theme_bg) && BACKGROUNDS[ai.theme_bg].dark}
+      initialStats={stats.data as GrowthStats}
+      initialFacts={(facts.data ?? []) as FactRow[]}
+      initialUploads={(uploads.data ?? []) as UploadLite[]}
+      initialEvents={(events.data ?? []) as EventRow[]}
+      initialStyle={{ profile: (style.data?.profile_json as StyleProfile) ?? null, count: style.data?.sample_count ?? 0 }}
+    />
   );
 }

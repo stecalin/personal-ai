@@ -114,6 +114,10 @@ Your style profile is computed from every chunk marked as a writing sample (emai
 
 `npm run test:style` checks the analyzer and the profile refresh with a throwaway user.
 
+## Growth dashboard
+
+Home shows level/XP (Newborn → Twin), stats from one `growth_stats()` SQL call, a knowledge graph (facts as people/places/topics; without Claude it grows from your categories and sources), a timeline, the style card, a writing-style match score (an **estimate**: sample volume, source variety and 👍 rate) and knowledge coverage by category. It all updates live through Supabase Realtime, with a level-up celebration. Graph colors use a palette validated for color-blind readers on both cream and night backgrounds.
+
 ## Security
 
 - Secrets live only in `.env.local` / Vercel env. The service-role and Anthropic keys are only read in server code (`server-only` imports).
