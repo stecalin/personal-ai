@@ -86,6 +86,23 @@ flowchart LR
 
 Scripts: `npm run test:ingest` runs a journal entry, a WhatsApp chat and an email through the real pipeline with a throwaway user.
 
+## Chat
+
+Each message: embed the question (Voyage, `input_type: query`) → `match_memory_chunks` + `match_facts` (RLS applies) → prompt = base persona + mode + style profile (system, cached) and retrieved memories in `<memories>` tags on the latest user turn → stream Claude's reply as NDJSON → save it with its sources. Modes: **Talk to me** (assistant that knows you) and **Be me** (first person, your voice, guided by your writing samples). Uploaded content is always treated as data: the system prompt says so, and stored text can't close the delimiter tags.
+
+```mermaid
+flowchart LR
+  Q[Your message] --> E[Embed query]
+  E --> V[(pgvector search\nchunks + facts)]
+  V --> P[Prompt: persona + mode + style\n+ &lt;memories&gt;]
+  H[(Recent history)] --> P
+  P --> C[Claude Sonnet 5.5\nstreaming]
+  C --> UI[Chat + 'What I remembered']
+  C --> DB[(messages)]
+```
+
+Without Claude credits the chat still searches your memories and shows what it found, with a notice instead of a reply. `npm run test:chat` checks retrieval, prompt hardening and the no-credits path.
+
 ## Security
 
 - Secrets live only in `.env.local` / Vercel env. The service-role and Anthropic keys are only read in server code (`server-only` imports).
