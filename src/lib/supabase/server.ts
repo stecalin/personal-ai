@@ -1,12 +1,15 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { serverEnv } from "@/lib/env";
 
 /** Supabase client for Server Components, Server Actions and Route Handlers, acting as the signed-in user. */
 export async function createClient() {
   const cookieStore = await cookies();
+  // supabase-js reads the clock (token expiry); mark this as request-time work for Cache Components.
+  await io();
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
