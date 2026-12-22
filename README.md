@@ -57,6 +57,9 @@ The app runs without Supabase keys (auth is skipped) so you can see the scaffold
 | `npm run db:push` | Apply SQL migrations to your Supabase project |
 | `npm run test:rls` | Two-user Row Level Security check against your project |
 | `npm run test:ingest` | End-to-end ingestion check (throwaway user) |
+| `npm run test:chat` | Retrieval, prompt hardening, no-credits path |
+| `npm run test:style` | Style analyzer + profile refresh |
+| `npm run test:data` | Memory manager, export, delete-everything |
 
 ## Feeding your AI (ingestion)
 
@@ -117,6 +120,15 @@ Your style profile is computed from every chunk marked as a writing sample (emai
 ## Growth dashboard
 
 Home shows level/XP (Newborn → Twin), stats from one `growth_stats()` SQL call, a knowledge graph (facts as people/places/topics; without Claude it grows from your categories and sources), a timeline, the style card, a writing-style match score (an **estimate**: sample volume, source variety and 👍 rate) and knowledge coverage by category. It all updates live through Supabase Realtime, with a level-up celebration. Graph colors use a palette validated for color-blind readers on both cream and night backgrounds.
+
+## Memory manager & privacy
+
+- **/memory**: Facts, Memories and Uploads tabs with search and paging. Edit a fact (re-embedded on save), "Forget this" on any fact or memory, or delete an upload with its file and everything learned from it (foreign keys cascade). Removing writing samples recomputes the style profile.
+- **Export my data** (Settings): a zip of every table as JSON (embeddings omitted) plus your original files, built with your own RLS-scoped client.
+- **Delete everything** (Settings, type your AI's name): removes your storage files, then your auth user, which cascades to every table.
+- **/privacy**: what's stored, where, which providers process it (Voyage for embeddings, Anthropic for Claude features), no trackers, and your controls.
+
+`npm run test:data` checks edit/forget, cascade deletes, the export contents and delete-everything with a throwaway user.
 
 ## Security
 

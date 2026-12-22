@@ -1,7 +1,9 @@
 import { requireAI } from "@/lib/auth";
 import { isAccentId, isBackgroundId } from "@/lib/avatars";
 import { AppearanceSettings } from "./appearance-settings";
+import Link from "next/link";
 import { BaseSettings } from "./base-settings";
+import { DataSettings } from "./data-settings";
 
 export default async function SettingsPage() {
   const { ai } = await requireAI();
@@ -21,6 +23,13 @@ export default async function SettingsPage() {
           <p className="text-sm text-muted-foreground">Changes how {ai.name} approaches answers. Memories and style stay the same.</p>
         </div>
         <BaseSettings initial={ai.base} />
+      </section>
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-sm font-medium">Your data</h2>
+          <p className="text-sm text-muted-foreground">Read how it&apos;s handled on the <Link href="/privacy" className="underline underline-offset-4">privacy page</Link>.</p>
+        </div>
+        <DataSettings aiName={ai.name} />
       </section>
     </div>
   );

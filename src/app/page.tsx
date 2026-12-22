@@ -21,6 +21,7 @@ export default async function Home() {
           </>
         )}
       </div>
+      <Link href="/privacy" className="text-xs text-muted-foreground hover:text-foreground">Privacy</Link>
     </main>
   );
 }

@@ -50,7 +50,7 @@ export function OnboardingForm({ defaultName }: { defaultName: string }) {
           </section>
 
           <section className="space-y-3 border-t pt-6">
-            <p className="text-sm text-muted-foreground">MyAI is for building an AI of yourself, not for impersonating other people.</p>
+            <p className="text-sm text-muted-foreground">MyAI is for building an AI of yourself, not for impersonating other people. <a href="/privacy" target="_blank" className="underline underline-offset-4">How your data is handled</a>.</p>
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-primary" required />
               <span>I confirm this AI is based on myself and the data I upload is mine or I have permission to use it.</span>
