@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
-import { apiAuth } from "@/lib/api/guard";
+import { apiAuth, jsonError } from "@/lib/api/guard";
+import { rateLimit } from "@/lib/api/rate-limit";
 import { resumeJobs } from "@/lib/ingest/pipeline";
 
 export const maxDuration = 300;
@@ -10,6 +11,7 @@ export async function POST(req: Request) {
   const auth = await apiAuth();
   if ("error" in auth) return auth.error;
   const { user, supabase } = auth;
+  if (!(await rateLimit(supabase, "jobs", 20, 60_000))) return jsonError("Too many requests", 429);
   const parsed = z.object({ uploadId: z.string().uuid().optional() }).safeParse(await req.json().catch(() => ({})));
   const uploadId = parsed.success ? parsed.data.uploadId : undefined;
   if (uploadId) {

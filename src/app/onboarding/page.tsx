@@ -1,3 +1,4 @@
+export const metadata = { title: "Create your AI" };
 import { redirect } from "next/navigation";
 import { getAI, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";

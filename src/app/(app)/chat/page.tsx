@@ -1,3 +1,4 @@
+export const metadata = { title: "Chat" };
 import Link from "next/link";
 import { requireAI } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +27,16 @@ export default async function ChatPage({ searchParams }: PageProps<"/chat">) {
           </Link>
         ))}
       </aside>
+      {!!convs?.length && (
+        <details className="md:hidden">
+          <summary className="cursor-pointer text-sm text-muted-foreground">Your chats ({convs.length})</summary>
+          <div className="mt-2 space-y-1.5 border-l pl-3">
+            {convs.map((x) => (
+              <Link key={x.id} href={`/chat?c=${x.id}`} className={cn("block truncate text-sm", x.id === current?.id ? "text-foreground" : "text-muted-foreground")}>{x.title}</Link>
+            ))}
+          </div>
+        </details>
+      )}
       <ChatClient key={current?.id ?? "new"} aiName={ai.name} aiAvatar={ai.avatar} conversationId={current?.id ?? null}
         initialMode={(current?.mode as "talk" | "be_me") ?? "talk"} initialMessages={messages} />
     </div>

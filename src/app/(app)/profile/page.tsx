@@ -1,3 +1,4 @@
+export const metadata = { title: "Profile" };
 import { requireAI } from "@/lib/auth";
 import type { GrowthStats } from "@/lib/growth";
 import { createClient } from "@/lib/supabase/server";

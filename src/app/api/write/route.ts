@@ -20,8 +20,8 @@ const body = z.object({
 export async function POST(req: Request) {
   const auth = await apiAuth();
   if ("error" in auth) return auth.error;
-  const { user, ai, supabase } = auth;
-  if (!rateLimit(`write:${user.id}`, 15, 60_000)) return jsonError("Slow down a little, then try again.", 429);
+  const { ai, supabase } = auth;
+  if (!(await rateLimit(supabase, "write", 15, 60_000))) return jsonError("Slow down a little, then try again.", 429);
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Invalid request");
   const b = parsed.data;

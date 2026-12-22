@@ -1,3 +1,4 @@
+export const metadata = { title: "Log in" };
 import { Suspense } from "react";
 import { PageSpinner } from "@/components/page-spinner";
 import { AuthForm } from "../auth-form";

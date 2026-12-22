@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   const auth = await apiAuth();
   if ("error" in auth) return auth.error;
   const { user, ai, supabase } = auth;
-  if (!rateLimit(`feedback:${user.id}`, 30, 60_000)) return jsonError("Too much feedback at once", 429);
+  if (!(await rateLimit(supabase, "feedback", 30, 60_000))) return jsonError("Too much feedback at once", 429);
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Invalid request");
   const b = parsed.data;

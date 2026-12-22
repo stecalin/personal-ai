@@ -133,7 +133,8 @@ Home shows level/XP (Newborn → Twin), stats from one `growth_stats()` SQL call
 ## Security
 
 - Secrets live only in `.env.local` / Vercel env. The service-role and Anthropic keys are only read in server code (`server-only` imports).
-- Every table will have Row Level Security; uploads go to a private bucket with signed URLs.
+- Every table has Row Level Security; uploads go to a private per-user storage folder.
+- **Rate limits** (per user, stored in the `rate_limits` table via `check_rate_limit()` so they hold across serverless instances): chat 10/min and 150/h, uploads and journal entries 40/h, writing 15/min, feedback 30/min, stats 60/min, job resumes 20/min, exports 3/h, account deletion attempts 5/h.
 
 ## Roadmap
 

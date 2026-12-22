@@ -89,8 +89,8 @@ function FactRow({ f, onGone }: { f: FactItem; onGone: () => void }) {
     <li className="py-3">
       {edit ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Input value={v.subject} onChange={(e) => setV({ ...v, subject: e.target.value })} className="h-8 w-32" aria-label="Subject" />
-          <Input value={v.predicate} onChange={(e) => setV({ ...v, predicate: e.target.value })} className="h-8 w-36" aria-label="Relation" />
+          <Input value={v.subject} onChange={(e) => setV({ ...v, subject: e.target.value })} className="h-8 w-full sm:w-32" aria-label="Subject" />
+          <Input value={v.predicate} onChange={(e) => setV({ ...v, predicate: e.target.value })} className="h-8 w-full sm:w-36" aria-label="Relation" />
           <Input value={v.object} onChange={(e) => setV({ ...v, object: e.target.value })} className="h-8 min-w-40 flex-1" aria-label="Object" />
           <select aria-label="Category" className={selectCls} value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })}>
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}

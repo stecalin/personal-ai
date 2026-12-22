@@ -1,3 +1,4 @@
+export const metadata = { title: "Write like me" };
 import { StyleCard } from "@/components/ai/style-card";
 import { requireAI } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";

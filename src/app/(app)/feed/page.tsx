@@ -1,3 +1,4 @@
+export const metadata = { title: "Feed" };
 import { requireAI } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { FeedClient } from "./feed-client";

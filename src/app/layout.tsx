@@ -8,7 +8,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "MyAI — Build an AI that knows you",
+  title: { default: "MyAI — Build an AI that knows you", template: "%s · MyAI" },
   description: "Create your own personal AI, feed it your data, and watch it grow.",
 };
 

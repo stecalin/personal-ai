@@ -1,4 +1,4 @@
-import { PageSpinner } from "@/components/page-spinner";
+import { PageSkeleton } from "@/components/skeleton";
 export default function Loading() {
-  return <PageSpinner />;
+  return <PageSkeleton />;
 }

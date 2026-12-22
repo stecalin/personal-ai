@@ -1,14 +1,9 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** In-memory sliding-window limiter (per server instance). Good enough for an MVP; swap for Redis/Upstash at scale. */
-const hits = new Map<string, number[]>();
-
-export function rateLimit(key: string, limit: number, windowMs: number): boolean {
-  const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (recent.length >= limit) { hits.set(key, recent); return false; }
-  recent.push(now);
-  hits.set(key, recent);
-  if (hits.size > 10_000) hits.clear();
-  return true;
+/** Durable per-user limiter backed by the rate_limits table (see migration 6). Fails open on DB errors. */
+export async function rateLimit(supabase: SupabaseClient, bucket: string, limit: number, windowMs: number): Promise<boolean> {
+  const { data, error } = await supabase.rpc("check_rate_limit", { bucket_name: bucket, max_hits: limit, window_seconds: Math.ceil(windowMs / 1000) });
+  if (error) { console.error("[rate-limit]", error.message); return true; }
+  return data === true;
 }

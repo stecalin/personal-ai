@@ -1,3 +1,4 @@
+export const metadata = { title: "Home" };
 import { requireAI } from "@/lib/auth";
 import { BACKGROUNDS, isBackgroundId } from "@/lib/avatars";
 import type { GrowthStats } from "@/lib/growth";

@@ -1,3 +1,4 @@
+export const metadata = { title: "Settings" };
 import { requireAI } from "@/lib/auth";
 import { isAccentId, isBackgroundId } from "@/lib/avatars";
 import { AppearanceSettings } from "./appearance-settings";
@@ -31,6 +32,9 @@ export default async function SettingsPage() {
         </div>
         <DataSettings aiName={ai.name} />
       </section>
+      <form action="/auth/signout" method="post">
+        <button type="submit" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Sign out</button>
+      </form>
     </div>
   );
 }

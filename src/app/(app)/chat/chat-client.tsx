@@ -112,7 +112,7 @@ export function ChatClient({ aiName, aiAvatar, conversationId, initialMode, init
         <div ref={bottom} />
       </div>
 
-      <form className="sticky bottom-0 mt-8 bg-background pb-2 pt-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
+      <form className="sticky bottom-16 mt-8 bg-background pb-2 pt-3 md:bottom-0" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <div className="flex items-end gap-2 rounded-2xl border bg-card p-2">
           <Textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} maxLength={8000}
             placeholder={mode === "talk" ? `Message ${aiName}…` : "Ask something, they'll answer as you…"}

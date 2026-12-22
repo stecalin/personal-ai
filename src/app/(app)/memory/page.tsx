@@ -1,3 +1,4 @@
+export const metadata = { title: "Memory" };
 import { requireAI } from "@/lib/auth";
 import { listFacts } from "./actions";
 import { MemoryManager } from "./memory-manager";
