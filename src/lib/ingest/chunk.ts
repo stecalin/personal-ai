@@ -14,7 +14,15 @@ function splitLong(piece: string, max: number): string[] {
   for (const s of sentences) {
     if (s.length > max) {
       if (cur) { out.push(cur); cur = ""; }
-      for (let i = 0; i < s.length; i += max) out.push(s.slice(i, i + max));
+      let rest = s;
+      while (rest.length > max) {
+        // Break at the last space in the window so words aren't cut in half.
+        const sp = rest.lastIndexOf(" ", max);
+        const cut = sp > max / 2 ? sp + 1 : max;
+        out.push(rest.slice(0, cut));
+        rest = rest.slice(cut);
+      }
+      cur = rest;
       continue;
     }
     if ((cur + s).length > max) { out.push(cur); cur = ""; }
@@ -42,7 +50,7 @@ export function chunkText(text: string, { targetTokens = 600, overlapTokens = 80
   if (!clean) return [];
   if (clean.length <= max) return [clean];
 
-  const pieces = clean.split(/\n{2,}/).flatMap((p) => splitLong(p.trim(), max - overlap)).filter(Boolean);
+  const pieces = clean.split(/\n{2,}/).flatMap((p) => splitLong(p.trim(), max - overlap - 2)).filter(Boolean);
   const chunks: string[] = [];
   let cur = "";
   for (const p of pieces) {
