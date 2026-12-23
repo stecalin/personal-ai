@@ -29,7 +29,11 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Invalid request");
   const b = parsed.data;
 
-  if (b.kind === "chat" && b.messageId) await supabase.from("feedback").delete().eq("message_id", b.messageId); // one rating per message
+  let firstRating = true;
+  if (b.kind === "chat" && b.messageId) { // one rating per message; XP only the first time
+    const { data: old } = await supabase.from("feedback").delete().eq("message_id", b.messageId).select("id");
+    firstRating = !old?.length;
+  }
   const { error } = await supabase.from("feedback").insert({
     ai_id: ai.id, kind: b.kind, rating: b.rating ?? null, message_id: b.messageId ?? null,
     template: b.template, instruction: b.instruction, output: b.output, edited_output: b.edited,
@@ -48,6 +52,6 @@ export async function POST(req: Request) {
       if (job) { after(() => runJob(job.id)); savedAsSample = true; }
     }
   }
-  after(() => awardXp(createAdminClient(), user.id, ai.id, XP.feedback));
+  if (firstRating) after(() => awardXp(createAdminClient(), user.id, ai.id, XP.feedback));
   return NextResponse.json({ ok: true, savedAsSample });
 }

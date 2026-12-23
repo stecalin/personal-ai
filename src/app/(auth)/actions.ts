@@ -4,11 +4,18 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
+/** The Origin header, or the Host header if a browser didn't send one. */
+async function siteOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  return h.get("origin") ?? (host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : "");
+}
+
 export type AuthState = { error?: string; message?: string };
 
 const safeNext = (v: FormDataEntryValue | null) => {
   const s = typeof v === "string" ? v : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : "/dashboard";
+  return s.startsWith("/") && !s.startsWith("//") && !s.includes("\\") && !/[\u0000-\u001f]/.test(s) ? s : "/dashboard";
 };
 
 const creds = z.object({
@@ -32,7 +39,7 @@ export async function signup(_: AuthState, form: FormData): Promise<AuthState> {
     firstName: form.get("firstName"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const origin = (await headers()).get("origin");
+  const origin = await siteOrigin();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -48,7 +55,7 @@ export async function signup(_: AuthState, form: FormData): Promise<AuthState> {
 }
 
 export async function signInWithGoogle(form: FormData) {
-  const origin = (await headers()).get("origin");
+  const origin = await siteOrigin();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

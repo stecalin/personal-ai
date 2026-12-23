@@ -3,6 +3,7 @@ import { z } from "zod";
 import { apiAuth, jsonError } from "@/lib/api/guard";
 import { rateLimit } from "@/lib/api/rate-limit";
 import { resumeJobs } from "@/lib/ingest/pipeline";
+import { createAdminClient } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
 
@@ -15,8 +16,12 @@ export async function POST(req: Request) {
   const parsed = z.object({ uploadId: z.string().uuid().optional() }).safeParse(await req.json().catch(() => ({})));
   const uploadId = parsed.success ? parsed.data.uploadId : undefined;
   if (uploadId) {
-    await supabase.from("ingestion_jobs").update({ status: "queued", attempts: 0, error: null, progress: 0, step: "queued" }).eq("upload_id", uploadId);
-    await supabase.from("uploads").update({ status: "pending", error: null }).eq("id", uploadId);
+    // RLS check that it's the caller's upload, then reset it with the server client.
+    const { data: own } = await supabase.from("uploads").select("id").eq("id", uploadId).maybeSingle();
+    if (!own) return jsonError("Upload not found", 404);
+    const admin = createAdminClient();
+    await admin.from("ingestion_jobs").update({ status: "queued", attempts: 0, error: null, progress: 0, step: "queued" }).eq("upload_id", uploadId).eq("user_id", user.id);
+    await admin.from("uploads").update({ status: "pending", error: null }).eq("id", uploadId).eq("user_id", user.id);
   }
   after(() => resumeJobs(user.id, uploadId));
   return NextResponse.json({ ok: true });

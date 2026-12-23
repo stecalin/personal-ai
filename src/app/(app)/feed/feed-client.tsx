@@ -65,7 +65,7 @@ export function FeedClient({ userId, defaultAliases, initial }: { userId: string
     const aliasList = aliases.split(",").map((a) => a.trim()).filter(Boolean);
     for (const p of pending) {
       if (!p.knowledge && !p.style) { toast.error(`${p.file.name}: choose knowledge or style`); continue; }
-      const safe = p.file.name.replace(/[^\w.\- ]+/g, "_").slice(-120);
+      const safe = p.file.name.replace(/[^\w.\- ]+/g, "_").replace(/\.{2,}/g, ".").slice(-120); // ".." is rejected server-side
       const path = `${userId}/${crypto.randomUUID()}/${safe}`;
       const { error } = await supabase.storage.from("uploads").upload(path, p.file, { contentType: p.file.type || "application/octet-stream" });
       if (error) { toast.error(`${p.file.name}: ${error.message}`); continue; }
@@ -74,7 +74,11 @@ export function FeedClient({ userId, defaultAliases, initial }: { userId: string
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ storagePath: path, filename: p.file.name, size: p.file.size, mimeType: p.file.type, category: p.category, useForKnowledge: p.knowledge, useForStyle: p.style, aliases: aliasList }),
       });
-      if (!res.ok) { toast.error(`${p.file.name}: ${(await res.json().catch(() => ({}))).error ?? "upload failed"}`); continue; }
+      if (!res.ok) {
+        await supabase.storage.from("uploads").remove([path]); // don't leave an orphaned file behind
+        toast.error(`${p.file.name}: ${(await res.json().catch(() => ({}))).error ?? "upload failed"}`);
+        continue;
+      }
       setPending((list) => list.filter((x) => x.id !== p.id));
     }
     setBusy(false);

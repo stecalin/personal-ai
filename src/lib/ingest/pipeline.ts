@@ -79,6 +79,8 @@ export async function runJob(jobId: string): Promise<void> {
     } else {
       const ext = extOf(upload.filename);
       if (!isAllowedExt(ext) || !upload.storage_path) throw new Error("Unsupported file type");
+      // Never let the service role read outside the owner's folder.
+      if (!upload.storage_path.startsWith(`${userId}/`) || upload.storage_path.includes("..")) throw new Error("Invalid file location");
       const { data: blob, error } = await admin.storage.from("uploads").download(upload.storage_path);
       if (error || !blob) throw new Error(`Couldn't read the file from storage: ${error?.message ?? "missing"}`);
       parsed = await parseFile(await blob.arrayBuffer(), ext, { filename: upload.filename, aliases, useForStyle: upload.use_for_style });
@@ -196,6 +198,11 @@ export async function runJob(jobId: string): Promise<void> {
 /** Resumes this user's queued, stale or retryable jobs, one at a time. */
 export async function resumeJobs(userId: string, onlyUploadId?: string) {
   const admin = createAdminClient();
+  // Jobs that died on their last attempt would otherwise show "processing" forever.
+  const staleBefore = new Date(Date.now() - STALE_MS).toISOString();
+  const { data: dead } = await admin.from("ingestion_jobs").update({ status: "error", error: "Processing timed out. Try again." })
+    .eq("user_id", userId).eq("status", "running").gte("attempts", MAX_ATTEMPTS).lt("updated_at", staleBefore).select("upload_id");
+  if (dead?.length) await admin.from("uploads").update({ status: "error", error: "Processing timed out. Try again." }).eq("user_id", userId).in("id", dead.map((d) => d.upload_id));
   let q = admin.from("ingestion_jobs").select("id").eq("user_id", userId).in("status", ["queued", "running", "error"]).lt("attempts", MAX_ATTEMPTS).order("created_at");
   if (onlyUploadId) q = q.eq("upload_id", onlyUploadId);
   const { data } = await q.limit(10);

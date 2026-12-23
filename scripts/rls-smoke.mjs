@@ -33,7 +33,18 @@ try {
   check("anon sees nothing", (anonSeen ?? []).length === 0);
   const { error: e6 } = await b.c.storage.from("uploads").upload(`${a.id}/x.txt`, new Blob(["x"]));
   check("B cannot upload into A's folder", !!e6);
-  void aiB;
+  const { error: e7 } = await b.c.from("uploads").insert({ ai_id: aiB.id, kind: "file", filename: "x.txt", storage_path: `${a.id}/x/x.txt` });
+  check("B cannot register A's file as an upload", !!e7);
+  const { data: upB } = await b.c.from("uploads").insert({ ai_id: aiB.id, kind: "file", filename: "x.txt", storage_path: `${b.id}/x/x.txt` }).select().single();
+  check("B can register own file", !!upB);
+  const { error: e8 } = await b.c.from("uploads").update({ storage_path: `${a.id}/x/x.txt` }).eq("id", upB?.id);
+  check("B cannot repoint an upload", !!e8);
+  const { error: e9 } = await b.c.from("growth_events").insert({ ai_id: aiB.id, type: "x", title: "x", xp_delta: 999 });
+  check("B cannot write XP into growth events", !!e9);
+  const { error: e10 } = await b.c.from("memory_chunks").insert({ ai_id: aiB.id, upload_id: upB?.id, chunk_index: 0, content: "x" });
+  check("B cannot write memories directly", !!e10);
+  const { error: e11 } = await b.c.rpc("award_xp", { target_ai: aiB.id, target_user: b.id, delta: 999, levels: [0] });
+  check("B cannot call award_xp", !!e11);
 } finally {
   await admin.auth.admin.deleteUser(a.id); await admin.auth.admin.deleteUser(b.id);
   console.log("cleaned up test users");
