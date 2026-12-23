@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getAI, getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { UPLOADS_PER_HOUR } from "@/lib/ingest/limits";
+import { rateLimit } from "./rate-limit";
 
 export const jsonError = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -15,9 +16,7 @@ export async function apiAuth() {
   return { user, ai, supabase: await createClient() } as const;
 }
 
-/** Simple per-user limit using the uploads table itself. */
+/** Uploads, journal entries and saved studio edits share one hourly limit. */
 export async function uploadRateLimited(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const since = new Date(Date.now() - 3600_000).toISOString();
-  const { count } = await supabase.from("uploads").select("id", { count: "exact", head: true }).gte("created_at", since);
-  return (count ?? 0) >= UPLOADS_PER_HOUR;
+  return !(await rateLimit(supabase, "uploads", UPLOADS_PER_HOUR, 3_600_000));
 }

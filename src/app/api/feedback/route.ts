@@ -1,6 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
-import { apiAuth, jsonError } from "@/lib/api/guard";
+import { apiAuth, jsonError, uploadRateLimited } from "@/lib/api/guard";
 import { rateLimit } from "@/lib/api/rate-limit";
 import { XP } from "@/lib/growth";
 import { awardXp } from "@/lib/growth-server";
@@ -28,8 +28,9 @@ export async function POST(req: Request) {
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Invalid request");
   const b = parsed.data;
+  if (b.kind === "chat" && !b.messageId) return jsonError("messageId is required for chat feedback");
 
-  let firstRating = true;
+  let firstRating = b.kind === "chat"; // studio feedback earns XP only when an edit is saved
   if (b.kind === "chat" && b.messageId) { // one rating per message; XP only the first time
     const { data: old } = await supabase.from("feedback").delete().eq("message_id", b.messageId).select("id");
     firstRating = !old?.length;
@@ -42,14 +43,14 @@ export async function POST(req: Request) {
 
   const edited = b.edited?.trim();
   let savedAsSample = false;
-  if (b.kind === "studio" && edited && edited.length >= 20 && edited !== b.output?.trim()) {
+  if (b.kind === "studio" && edited && edited.length >= 20 && edited !== b.output?.trim() && !(await uploadRateLimited(supabase))) {
     const { data: up } = await supabase.from("uploads").insert({
       ai_id: ai.id, kind: "studio_edit", source_type: "document", filename: `Edited ${b.template ?? "draft"}: ${edited.slice(0, 40)}`,
       raw_text: edited, size_bytes: edited.length, use_for_knowledge: false, use_for_style: true,
     }).select("id").single();
     if (up) {
       const { data: job } = await supabase.from("ingestion_jobs").insert({ upload_id: up.id }).select("id").single();
-      if (job) { after(() => runJob(job.id)); savedAsSample = true; }
+      if (job) { after(() => runJob(job.id)); savedAsSample = true; firstRating = true; }
     }
   }
   if (firstRating) after(() => awardXp(createAdminClient(), user.id, ai.id, XP.feedback));

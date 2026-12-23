@@ -17,8 +17,9 @@ export async function POST(req: Request) {
   const uploadId = parsed.success ? parsed.data.uploadId : undefined;
   if (uploadId) {
     // RLS check that it's the caller's upload, then reset it with the server client.
-    const { data: own } = await supabase.from("uploads").select("id").eq("id", uploadId).maybeSingle();
+    const { data: own } = await supabase.from("uploads").select("id,status").eq("id", uploadId).maybeSingle();
     if (!own) return jsonError("Upload not found", 404);
+    if (own.status !== "error") return jsonError("Only failed uploads can be retried", 409);
     const admin = createAdminClient();
     await admin.from("ingestion_jobs").update({ status: "queued", attempts: 0, error: null, progress: 0, step: "queued" }).eq("upload_id", uploadId).eq("user_id", user.id);
     await admin.from("uploads").update({ status: "pending", error: null }).eq("id", uploadId).eq("user_id", user.id);

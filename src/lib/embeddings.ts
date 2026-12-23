@@ -10,7 +10,7 @@ export interface EmbeddingProvider {
   name: string;
   /** Max approximate tokens per request (keeps free-tier rate limits happy). */
   maxBatchTokens: number;
-  embed(texts: string[], inputType: InputType): Promise<number[][]>;
+  embed(texts: string[], inputType: InputType, retries?: number): Promise<number[][]>;
 }
 
 const approxTokens = (s: string) => Math.ceil(s.length / 4);
@@ -37,7 +37,7 @@ async function postWithRetry(url: string, key: string, body: unknown, retries = 
 const voyage: EmbeddingProvider = {
   name: "voyage",
   maxBatchTokens: 8_000, // accounts without a payment method: ~10K tokens/min
-  async embed(texts, inputType) {
+  async embed(texts, inputType, retries = 6) {
     const key = serverEnv().VOYAGE_API_KEY;
     if (!key) throw new Error("VOYAGE_API_KEY is not set");
     const res = await postWithRetry("https://api.voyageai.com/v1/embeddings", key, {
@@ -45,7 +45,7 @@ const voyage: EmbeddingProvider = {
       model: "voyage-3.5",
       input_type: inputType,
       output_dimension: EMBEDDING_DIMS,
-    });
+    }, retries);
     const json = (await res.json()) as { data: { embedding: number[]; index: number }[] };
     return json.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
   },
@@ -54,14 +54,14 @@ const voyage: EmbeddingProvider = {
 const openai: EmbeddingProvider = {
   name: "openai",
   maxBatchTokens: 100_000,
-  async embed(texts) {
+  async embed(texts, _inputType, retries = 6) {
     const key = serverEnv().OPENAI_API_KEY;
     if (!key) throw new Error("OPENAI_API_KEY is not set");
     const res = await postWithRetry("https://api.openai.com/v1/embeddings", key, {
       input: texts,
       model: "text-embedding-3-small",
       dimensions: EMBEDDING_DIMS,
-    });
+    }, retries);
     const json = (await res.json()) as { data: { embedding: number[]; index: number }[] };
     return json.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
   },
@@ -96,7 +96,7 @@ export async function embedAll(
 }
 
 export async function embedQuery(text: string): Promise<number[]> {
-  const [v] = await getEmbeddingProvider().embed([text], "query");
+  const [v] = await getEmbeddingProvider().embed([text], "query", 2); // someone is waiting: fail fast
   return v;
 }
 

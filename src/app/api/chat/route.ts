@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiAuth, jsonError } from "@/lib/api/guard";
+import { rateLimit } from "@/lib/api/rate-limit";
 import { ClaudeUnavailableError, withClaude } from "@/lib/ai/claude";
 import { CLAUDE_MODEL } from "@/lib/ai/config";
 import { buildSystemPrompt, wrapUserMessage, type ChatMode } from "@/lib/ai/prompt";
@@ -33,13 +34,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Invalid request");
   const { message, mode } = parsed.data;
 
-  // Rate limit on the user's own message rows.
-  const since = (ms: number) => new Date(Date.now() - ms).toISOString();
-  const [{ count: lastMin }, { count: lastHour }] = await Promise.all([
-    supabase.from("messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", since(60_000)),
-    supabase.from("messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", since(3_600_000)),
-  ]);
-  if ((lastMin ?? 0) >= PER_MINUTE || (lastHour ?? 0) >= PER_HOUR) return jsonError("You're sending messages too fast. Take a breath and try again shortly.", 429);
+  if (!(await rateLimit(supabase, "chat_hour", PER_HOUR, 3_600_000)) || !(await rateLimit(supabase, "chat_min", PER_MINUTE, 60_000))) return jsonError("You're sending messages too fast. Take a breath and try again shortly.", 429);
 
   // Conversation (create on first message, keep mode in sync).
   let conversationId = parsed.data.conversationId ?? null;

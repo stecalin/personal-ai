@@ -85,8 +85,9 @@ export function FeedClient({ userId, defaultAliases, initial }: { userId: string
   }
 
   async function retry(uploadId: string) {
-    await fetch("/api/jobs/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uploadId }) });
-    toast.success("Retrying…");
+    const res = await fetch("/api/jobs/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uploadId }) });
+    if (res.ok) toast.success("Retrying…");
+    else toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't retry");
   }
 
   return (
