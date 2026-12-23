@@ -1,11 +1,11 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AIAvatar } from "@/components/ai/ai-avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Markdown } from "./markdown";
+import { CHAT_EVENT, type ChatEventDetail } from "./chat-sidebar";
 
 interface Source { kind: "memory" | "fact"; id: string; label: string; snippet: string; similarity: number }
 export interface ChatMessage { id: string; role: "user" | "assistant"; content: string; sources?: Source[]; notice?: string; streaming?: boolean }
@@ -57,6 +57,7 @@ export function ChatClient({ aiName, aiAvatar, conversationId, initialMode, init
           const ev = JSON.parse(line);
           if (ev.type === "meta") {
             if (!convId) { setConvId(ev.conversationId); window.history.replaceState(null, "", `/chat?c=${ev.conversationId}`); }
+            window.dispatchEvent(new CustomEvent<ChatEventDetail>(CHAT_EVENT, { detail: { id: ev.conversationId, title: text.slice(0, 60) } }));
             patchLast(() => ({ sources: ev.sources }));
           } else if (ev.type === "text") patchLast((m) => ({ content: m.content + ev.delta }));
           else if (ev.type === "unavailable" || ev.type === "error") patchLast(() => ({ notice: ev.message }));
@@ -82,7 +83,6 @@ export function ChatClient({ aiName, aiAvatar, conversationId, initialMode, init
             </button>
           ))}
         </div>
-        <Link href="/chat" className="text-sm text-muted-foreground hover:text-foreground md:hidden">New chat</Link>
       </div>
 
       <div className="flex-1 space-y-8">

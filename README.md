@@ -61,6 +61,7 @@ The app runs without Supabase keys (auth is skipped) so you can see the scaffold
 | `npm run test:chat` | Retrieval, prompt hardening, no-credits path |
 | `npm run test:style` | Style analyzer + profile refresh |
 | `npm run test:data` | Memory manager, export, delete-everything |
+| `npm run test:chats` | Chat sidebar: pin, rename, delete |
 
 ## Feeding your AI (ingestion)
 

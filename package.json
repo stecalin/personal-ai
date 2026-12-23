@@ -14,7 +14,8 @@
     "test:chat": "tsx --env-file=.env.local --conditions=react-server scripts/chat-smoke.ts",
     "test:style": "tsx --env-file=.env.local --conditions=react-server scripts/style-smoke.ts",
     "test:data": "tsx --env-file=.env.local --conditions=react-server scripts/data-smoke.ts",
-    "test": "tsx --test --conditions=react-server tests/*.test.ts"
+    "test": "tsx --test --conditions=react-server tests/*.test.ts",
+    "test:chats": "node --env-file=.env.local scripts/chats-smoke.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
