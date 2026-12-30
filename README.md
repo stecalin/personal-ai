@@ -62,6 +62,7 @@ The app runs without Supabase keys (auth is skipped) so you can see the scaffold
 | `npm run test:style` | Style analyzer + profile refresh |
 | `npm run test:data` | Memory manager, export, delete-everything |
 | `npm run test:chats` | Chat sidebar: pin, rename, delete |
+| `npm run test:search` | Memory search API (needs `npm run dev` running) |
 
 ## Feeding your AI (ingestion)
 
