@@ -1,5 +1,5 @@
 "use client";
-import { BookOpen, Home, MessageCircle, PenLine, Plus, Settings, UserRound } from "lucide-react";
+import { BookOpen, Home, MessageCircle, PenLine, Plus, Search, Settings, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,8 @@ const LINKS = [
   { href: "/chat", label: "Chat", icon: MessageCircle, mobile: true },
   { href: "/write", label: "Write", icon: PenLine, mobile: true },
   { href: "/feed", label: "Feed", icon: Plus, mobile: true },
+  { href: "/people", label: "People", icon: Users, mobile: false },
+  { href: "/search", label: "Search", icon: Search, mobile: false },
   { href: "/memory", label: "Memory", icon: BookOpen, mobile: false },
   { href: "/settings", label: "Settings", icon: Settings, mobile: false },
 ];
@@ -18,7 +20,7 @@ const LINKS = [
 export function NavLinks() {
   const path = usePathname();
   return (
-    <nav className="hidden justify-end gap-5 md:flex">
+    <nav className="hidden justify-end gap-4 lg:gap-5 md:flex">
       {LINKS.map((l) => (
         <Link key={l.href} href={l.href}
           className={cn("whitespace-nowrap text-sm transition hover:text-foreground", path.startsWith(l.href) ? "text-foreground" : "text-muted-foreground")}>

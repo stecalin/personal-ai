@@ -6,7 +6,7 @@ import { ChatSidebar, type ChatSummary } from "./chat-sidebar";
 
 export default async function ChatPage({ searchParams }: PageProps<"/chat">) {
   const { ai } = await requireAI();
-  const { c } = await searchParams;
+  const { c, q } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.from("conversations").select("id,title,mode,pinned_at,updated_at")
     .order("pinned_at", { ascending: false, nullsFirst: false }).order("updated_at", { ascending: false }).limit(100);
@@ -21,7 +21,8 @@ export default async function ChatPage({ searchParams }: PageProps<"/chat">) {
     <div className="grid gap-4 pt-4 md:grid-cols-[240px_1fr] md:gap-8">
       <ChatSidebar initial={convs} />
       <ChatClient key={current?.id ?? "new"} aiName={ai.name} aiAvatar={ai.avatar} conversationId={current?.id ?? null}
-        initialMode={(current?.mode as "talk" | "be_me") ?? "talk"} initialMessages={messages} />
+        initialMode={(current?.mode as "talk" | "be_me") ?? "talk"} initialMessages={messages}
+        initialInput={!current && typeof q === "string" ? q.slice(0, 500) : ""} />
     </div>
   );
 }

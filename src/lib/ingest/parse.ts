@@ -6,6 +6,7 @@ import {
   isDiscordExporter, isDiscordPackageRows, isMetaThread, isTelegram, parseDiscordExporter, parseDiscordPackage,
   parseIMessage, parseMetaThread, parseSmsXml, parseTelegram, unzipText, type Msg, type Thread,
 } from "./connectors";
+import type { PeopleCollector } from "./people";
 
 /** A logical piece of content (a document, an email, a chat) before chunking. */
 export interface Unit {
@@ -21,6 +22,8 @@ export interface ParseContext {
   aliases: string[];
   /** Whether the user said this upload is their own writing. */
   useForStyle: boolean;
+  /** Optional: collects chat partners and email contacts for People cards. */
+  people?: PeopleCollector;
 }
 
 export interface ParseResult {
@@ -56,6 +59,9 @@ async function parseEmail(raw: string, ctx: ParseContext): Promise<Unit[]> {
   const body = sanitizeText(email.text ?? htmlToText(email.html ?? ""));
   if (!body) return [];
   const sentByMe = isMe(from, ctx.aliases) || isMe(email.from?.name, ctx.aliases);
+  const when = email.date ?? undefined;
+  if (sentByMe) for (const t of email.to ?? []) ctx.people?.add(t.name || t.address, when, "email");
+  else ctx.people?.add(email.from?.name || from, when, "email");
   const meta = { type: "email", from, to, subject: email.subject ?? "", date: email.date ?? undefined, sent_by_me: sentByMe };
   const header = `Email from ${email.from?.name ? `${email.from.name} <${from}>` : from} to ${to}\nSubject: ${email.subject ?? "(none)"}${email.date ? `\nDate: ${email.date}` : ""}`;
   const units: Unit[] = [{ text: `${header}\n\n${body}`, ownWriting: false, metadata: meta }];
@@ -113,6 +119,7 @@ function rowsToMsgs(rows: Record<string, unknown>[]): Msg[] {
 function chatToUnits(msgs: Msg[], ctx: ParseContext, extra: { platform?: string; thread?: string } = {}): Unit[] {
   if (!msgs.length) return [];
   const own = (m: Msg) => m.mine || isMe(m.sender, ctx.aliases);
+  for (const m of msgs) if (!own(m)) ctx.people?.add(m.sender, m.date, extra.platform ?? "chat");
   const participants = [...new Set(msgs.map((m) => m.sender))].slice(0, 10).join(", ");
   const others = [...new Set(msgs.filter((m) => !own(m)).map((m) => m.sender))].slice(0, 20).join(", ");
   const transcript = sanitizeText(msgs.map((m) => `${m.date ? `[${m.date}] ` : ""}${m.sender}: ${m.text}`).join("\n"), MAX_TEXT_CHARS);

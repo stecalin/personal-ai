@@ -40,6 +40,9 @@ async function main() {
       const { data: up } = await admin.from("uploads").insert({ user_id: uid, ai_id: ai!.id, filename: f.name, storage_path: path, size_bytes: f.body.length, use_for_style: f.style, author_aliases: ["test"] }).select("id").single();
       uploads.push(up!);
     }
+    // A later journal entry that mentions someone met in the chat.
+    const { data: j2 } = await admin.from("uploads").insert({ user_id: uid, ai_id: ai!.id, kind: "journal", source_type: "journal", filename: "gym", raw_text: "Climbing with Sam was so fun, Sam is getting really strong.", category: "hobbies" }).select("id").single();
+    uploads.push(j2!);
     for (const up of uploads) {
       const { data: job } = await admin.from("ingestion_jobs").insert({ user_id: uid, upload_id: up.id }).select("id").single();
       await runJob(job!.id);
@@ -49,6 +52,10 @@ async function main() {
     const { count: chunks } = await admin.from("memory_chunks").select("id", { count: "exact", head: true }).eq("user_id", uid).not("embedding", "is", null);
     const { data: aiAfter } = await admin.from("ais").select("xp,level").eq("id", ai!.id).single();
     const { data: events } = await admin.from("growth_events").select("title").eq("user_id", uid);
+    const { data: ppl } = await admin.from("people").select("name,mentions,platforms,categories").eq("user_id", uid);
+    const sam = ppl?.find((p) => p.name === "Sam");
+    console.log(sam && sam.mentions === 4 && sam.platforms.includes("whatsapp") ? "PASS" : "FAIL", "people: Sam from chat + journal", JSON.stringify(ppl));
+    console.log(!ppl?.some((p) => /^test/i.test(p.name)) ? "PASS" : "FAIL", "people: the user isn't listed as a person");
     console.log(`chunks with embeddings: ${chunks} · xp ${aiAfter?.xp} · level ${aiAfter?.level}`);
     console.log("events:", events?.map((e) => e.title).join(" | "));
   } finally {

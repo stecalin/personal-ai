@@ -10,6 +10,7 @@ import { chunkText, approxTokens } from "./chunk";
 import { extractFacts } from "./facts";
 import { extOf, isAllowedExt, MAX_CHUNKS_PER_UPLOAD, MAX_FACT_CHUNKS_PER_UPLOAD } from "./limits";
 import { parseFile, parseJournal, type ParseResult } from "./parse";
+import { PeopleCollector } from "./people";
 
 const MAX_ATTEMPTS = 3;
 const STALE_MS = 3 * 60_000;
@@ -73,6 +74,8 @@ export async function runJob(jobId: string): Promise<void> {
     const aliases = [...upload.author_aliases, authUser.user?.email ?? "", profile?.first_name ?? ""]
       .map((a) => a.toLowerCase().trim()).filter((a) => a.length > 1);
 
+    const isMe = (n: string) => { const w = n.toLowerCase().trim(); return aliases.some((a) => w === a || w.includes(a)); };
+    const people = new PeopleCollector(isMe, upload.created_at);
     let parsed: ParseResult;
     if (upload.kind === "journal" || upload.kind === "studio_edit") {
       parsed = parseJournal(upload.raw_text ?? "");
@@ -83,7 +86,7 @@ export async function runJob(jobId: string): Promise<void> {
       if (!upload.storage_path.startsWith(`${userId}/`) || upload.storage_path.includes("..")) throw new Error("Invalid file location");
       const { data: blob, error } = await admin.storage.from("uploads").download(upload.storage_path);
       if (error || !blob) throw new Error(`Couldn't read the file from storage: ${error?.message ?? "missing"}`);
-      parsed = await parseFile(await blob.arrayBuffer(), ext, { filename: upload.filename, aliases, useForStyle: upload.use_for_style });
+      parsed = await parseFile(await blob.arrayBuffer(), ext, { filename: upload.filename, aliases, useForStyle: upload.use_for_style, people });
     }
     if (!parsed.units.length) throw new Error("No readable text found in this file");
 
@@ -156,6 +159,10 @@ export async function runJob(jobId: string): Promise<void> {
               { onConflict: "ai_id,fact_key", ignoreDuplicates: true },
             ).select("object");
             if (error) throw new Error(`Saving facts failed: ${error.message}`);
+            for (const f of facts) {
+              if (f.subject_type === "person") people.add(f.subject, f.date ?? undefined);
+              if (f.object_type === "person") people.add(f.object, f.date ?? undefined);
+            }
             if (inserted?.length) {
               factsAdded += inserted.length;
               const names = [...new Set(inserted.map((f) => f.object))].slice(0, 3).join(", ");
@@ -171,8 +178,20 @@ export async function runJob(jobId: string): Promise<void> {
       }
     }
 
-    // 5. Finish: stats, XP, timeline
+    // 5. Finish: people, stats, XP, timeline
     await setJob({ step: "finishing", progress: 97 });
+    if (upload.use_for_knowledge && upload.kind !== "studio_edit") {
+      const { data: known } = await admin.from("people").select("name,aliases").eq("ai_id", upload.ai_id).eq("user_id", userId).limit(500);
+      for (const u of parsed.units) {
+        if (u.metadata.style_only || (u.metadata.type !== "journal" && u.metadata.type !== "document")) continue;
+        people.scan(u.text, known ?? [], typeof u.metadata.date === "string" ? u.metadata.date : undefined);
+      }
+      const hits = people.list().map((h) => ({ ...h, category: upload.category }));
+      if (hits.length) {
+        const { error } = await admin.rpc("record_people", { target_ai: upload.ai_id, target_user: userId, hits });
+        if (error) console.error("[people]", error.message);
+      }
+    }
     const styleChunks = all.filter((r) => r.is_style_sample).length;
     const stats = { words, chunks: all.length, style_chunks: styleChunks, facts: factsAdded, facts_status: factsStatus, truncated };
     await setUpload({ status: "done", stats, source_type: parsed.sourceType });

@@ -45,6 +45,14 @@ try {
   check("B cannot write memories directly", !!e10);
   const { error: e11 } = await b.c.rpc("award_xp", { target_ai: aiB.id, target_user: b.id, delta: 999, levels: [0] });
   check("B cannot call award_xp", !!e11);
+  const { data: pa } = await a.c.from("people").insert({ ai_id: aiA.id, name: "Max" }).select().single();
+  check("A can add a person", !!pa);
+  const { data: pSeen } = await b.c.from("people").select("*");
+  check("B cannot see A's people", (pSeen ?? []).length === 0);
+  const { error: e12 } = await a.c.from("people").update({ mentions: 999 }).eq("id", pa?.id);
+  check("A cannot fake mention counts", !!e12);
+  const { error: e13 } = await b.c.rpc("record_people", { target_ai: aiA.id, target_user: a.id, hits: [{ name: "x" }] });
+  check("B cannot call record_people", !!e13);
   await b.c.rpc("check_rate_limit", { bucket_name: "t", max_hits: 1, window_seconds: 60 });
   const { data: rlDel } = await b.c.from("rate_limits").delete().eq("user_id", b.id).select();
   const { data: again } = await b.c.rpc("check_rate_limit", { bucket_name: "t", max_hits: 1, window_seconds: 60 });

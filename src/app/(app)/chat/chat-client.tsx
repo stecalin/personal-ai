@@ -11,13 +11,13 @@ interface Source { kind: "memory" | "fact"; id: string; label: string; snippet: 
 export interface ChatMessage { id: string; role: "user" | "assistant"; content: string; sources?: Source[]; notice?: string; streaming?: boolean }
 type Mode = "talk" | "be_me";
 
-export function ChatClient({ aiName, aiAvatar, conversationId, initialMode, initialMessages }: {
-  aiName: string; aiAvatar: string; conversationId: string | null; initialMode: Mode; initialMessages: ChatMessage[];
+export function ChatClient({ aiName, aiAvatar, conversationId, initialMode, initialMessages, initialInput = "" }: {
+  aiName: string; aiAvatar: string; conversationId: string | null; initialMode: Mode; initialMessages: ChatMessage[]; initialInput?: string;
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const [convId, setConvId] = useState(conversationId);
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialInput);
   const [busy, setBusy] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
