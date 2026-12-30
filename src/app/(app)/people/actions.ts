@@ -89,6 +89,7 @@ export async function listMentions(personId: string, offset = 0): Promise<Mentio
   const { data: p } = await supabase.from("people").select("name,aliases").eq("id", personId).maybeSingle();
   if (!p) return [];
   const terms = [p.name as string, ...((p.aliases as string[]) ?? [])].filter((t) => t.trim().length >= 2).slice(0, 10);
+  if (!terms.length) return [];
   const { data } = await supabase.from("memory_chunks").select("id,content,metadata")
     .eq("ai_id", ai.id).eq("for_knowledge", true)
     .or(terms.map((t) => `content.ilike.${likeContains(t)}`).join(","))
@@ -105,7 +106,8 @@ export async function listFactsAbout(personId: string) {
   const supabase = await createClient();
   const { data: p } = await supabase.from("people").select("name,aliases").eq("id", personId).maybeSingle();
   if (!p) return [];
-  const terms = [p.name as string, ...((p.aliases as string[]) ?? [])].slice(0, 10);
+  const terms = [p.name as string, ...((p.aliases as string[]) ?? [])].filter((t) => likeExact(t)).slice(0, 10);
+  if (!terms.length) return [];
   const { data } = await supabase.from("facts").select("id,subject,predicate,object,category").eq("ai_id", ai.id)
     .or(terms.flatMap((t) => [`subject.ilike.${likeExact(t)}`, `object.ilike.${likeExact(t)}`]).join(","))
     .order("created_at", { ascending: false }).limit(40);

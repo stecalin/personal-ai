@@ -182,10 +182,9 @@ export async function runJob(jobId: string): Promise<void> {
     await setJob({ step: "finishing", progress: 97 });
     if (upload.use_for_knowledge && upload.kind !== "studio_edit") {
       const { data: known } = await admin.from("people").select("name,aliases").eq("ai_id", upload.ai_id).eq("user_id", userId).limit(500);
-      for (const u of parsed.units) {
-        if (u.metadata.style_only || (u.metadata.type !== "journal" && u.metadata.type !== "document")) continue;
-        people.scan(u.text, known ?? [], typeof u.metadata.date === "string" ? u.metadata.date : undefined);
-      }
+      people.scan(parsed.units
+        .filter((u) => !u.metadata.style_only && (u.metadata.type === "journal" || u.metadata.type === "document"))
+        .map((u) => ({ text: u.text, date: typeof u.metadata.date === "string" ? u.metadata.date : undefined })), known ?? []);
       const hits = people.list().map((h) => ({ ...h, category: upload.category }));
       if (hits.length) {
         const { error } = await admin.rpc("record_people", { target_ai: upload.ai_id, target_user: userId, hits });

@@ -26,7 +26,7 @@ test("email contacts: sender when received, recipients when sent", async () => {
 
 test("scan counts known names, aliases and unique first names in journals", () => {
   const people = new PeopleCollector(me);
-  people.scan("Went hiking with Max today. Maxine called. Grandma made soup, and max laughed.", [
+  people.scan([{ text: "Went hiking with Max today. Maxine called. Grandma made soup, and max laughed." }], [
     { name: "Max Smith", aliases: [] },
     { name: "Rosa", aliases: ["Grandma"] },
   ]);
@@ -37,6 +37,6 @@ test("scan counts known names, aliases and unique first names in journals", () =
 
 test("ambiguous first names aren't guessed", () => {
   const people = new PeopleCollector(me);
-  people.scan("Sam said hi", [{ name: "Sam Lee", aliases: [] }, { name: "Sam Ortiz", aliases: [] }]);
+  people.scan([{ text: "Sam said hi" }], [{ name: "Sam Lee", aliases: [] }, { name: "Sam Ortiz", aliases: [] }]);
   assert.equal(people.list().length, 0);
 });

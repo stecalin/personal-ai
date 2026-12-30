@@ -35,6 +35,7 @@ export function SearchClient({ aiName, initialQuery }: { aiName: string; initial
   const [sort, setSort] = useState<"best" | "newest">("best");
   const [cache] = useState(() => new Map<string, Results>());
   const started = useRef(false);
+  const latest = useRef(0);
 
   async function run(text: string) {
     const term = text.trim();
@@ -42,18 +43,19 @@ export function SearchClient({ aiName, initialQuery }: { aiName: string; initial
     setQuery(term);
     window.history.replaceState(null, "", `/search?q=${encodeURIComponent(term)}`);
     const hit = cache.get(term.toLowerCase());
-    if (hit) { setRes(hit); setError(null); return; }
+    const ticket = ++latest.current; // ignore answers to older searches
+    if (hit) { setRes(hit); setError(null); setLoading(false); return; }
     setLoading(true); setError(null);
     try {
       const r = await fetch(`/api/search?q=${encodeURIComponent(term)}`);
-      const json = await r.json();
+      const json = await r.json().catch(() => ({ error: "Search failed" }));
       if (!r.ok) throw new Error(json.error ?? "Search failed");
       cache.set(term.toLowerCase(), json);
-      setRes(json);
+      if (ticket === latest.current) setRes(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Search failed");
+      if (ticket === latest.current) setError(e instanceof Error ? e.message : "Search failed");
     } finally {
-      setLoading(false);
+      if (ticket === latest.current) setLoading(false);
     }
   }
 
