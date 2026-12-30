@@ -2,6 +2,10 @@ import PostalMime from "postal-mime";
 import Papa from "papaparse";
 import { htmlToText, sanitizeText, stripQuotedReply } from "./sanitize";
 import { MAX_EMAILS_PER_MBOX, MAX_TEXT_CHARS, type AllowedExt } from "./limits";
+import {
+  isDiscordExporter, isDiscordPackageRows, isMetaThread, isTelegram, parseDiscordExporter, parseDiscordPackage,
+  parseIMessage, parseMetaThread, parseSmsXml, parseTelegram, unzipText, type Msg, type Thread,
+} from "./connectors";
 
 /** A logical piece of content (a document, an email, a chat) before chunking. */
 export interface Unit {
@@ -67,7 +71,6 @@ function splitMbox(raw: string): string[] {
 }
 
 // ---- chats -------------------------------------------------------------------
-interface Msg { sender: string; text: string; date?: string }
 
 const WA_LINE = /^\[?(\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[APap]\.?\s?[Mm]\.?)?)\]?\s*(?:-\s*)?([^:]{1,60}?):\s(.*)$/;
 
@@ -99,7 +102,7 @@ const pick = (o: Record<string, unknown>, keys: string[]) => {
 };
 const SENDER = ["sender", "from", "author", "name", "user", "sender_name"];
 const TEXT = ["text", "message", "content", "body", "msg"];
-const DATE = ["date", "timestamp", "time", "datetime", "created_at", "sent_at"];
+const DATE = ["date", "timestamp", "time", "datetime", "created_at", "sent_at", "timestamp_ms"];
 
 function rowsToMsgs(rows: Record<string, unknown>[]): Msg[] {
   return rows
@@ -107,14 +110,75 @@ function rowsToMsgs(rows: Record<string, unknown>[]): Msg[] {
     .filter((m) => m.text.trim());
 }
 
-function chatToUnits(msgs: Msg[], ctx: ParseContext): Unit[] {
+function chatToUnits(msgs: Msg[], ctx: ParseContext, extra: { platform?: string; thread?: string } = {}): Unit[] {
   if (!msgs.length) return [];
+  const own = (m: Msg) => m.mine || isMe(m.sender, ctx.aliases);
   const participants = [...new Set(msgs.map((m) => m.sender))].slice(0, 10).join(", ");
-  const transcript = msgs.map((m) => `${m.date ? `[${m.date}] ` : ""}${m.sender}: ${m.text}`).join("\n");
-  const units: Unit[] = [{ text: transcript, ownWriting: false, metadata: { type: "chat", participants, first_date: msgs[0].date, last_date: msgs.at(-1)?.date } }];
-  const mine = msgs.filter((m) => isMe(m.sender, ctx.aliases)).map((m) => m.text.trim()).filter((t) => t.length > 1);
-  if (mine.length) units.push({ text: mine.join("\n"), ownWriting: true, metadata: { type: "chat", own_messages: mine.length, style_only: true } });
+  const others = [...new Set(msgs.filter((m) => !own(m)).map((m) => m.sender))].slice(0, 20).join(", ");
+  const transcript = sanitizeText(msgs.map((m) => `${m.date ? `[${m.date}] ` : ""}${m.sender}: ${m.text}`).join("\n"), MAX_TEXT_CHARS);
+  const base = { type: "chat", platform: extra.platform, thread: extra.thread };
+  const units: Unit[] = [{ text: transcript, ownWriting: false, metadata: { ...base, participants, others, first_date: msgs[0].date, last_date: msgs.at(-1)?.date } }];
+  const mine = msgs.filter(own).map((m) => m.text.trim()).filter((t) => t.length > 1);
+  if (mine.length) units.push({ text: sanitizeText(mine.join("\n"), MAX_TEXT_CHARS), ownWriting: true, metadata: { ...base, own_messages: mine.length, style_only: true } });
   return units;
+}
+
+const threadsToUnits = (threads: Thread[], ctx: ParseContext) =>
+  threads.flatMap((t) => chatToUnits(t.msgs, ctx, { platform: t.platform, thread: t.title }));
+
+/** Recognizes the JSON shape of each supported app export. */
+function jsonThreads(data: unknown, name = ""): Thread[] | null {
+  if (isMetaThread(data)) return [parseMetaThread(data, /facebook|messenger/i.test(name) ? "messenger" : "instagram")];
+  if (isDiscordExporter(data)) return [parseDiscordExporter(data as Parameters<typeof parseDiscordExporter>[0])];
+  if (isTelegram(data)) return parseTelegram(data);
+  if (isDiscordPackageRows(data)) return [parseDiscordPackage(data as Record<string, unknown>[])];
+  const rows = Array.isArray(data) ? data : (data as { messages?: unknown[] })?.messages;
+  if (!Array.isArray(rows)) return null;
+  return [{ platform: "chat", msgs: rowsToMsgs(rows as Record<string, unknown>[]) }];
+}
+
+/** Picks every chat out of an export archive (Instagram, Messenger, Telegram, Discord, WhatsApp, iMessage, SMS). */
+function zipThreads(buf: ArrayBuffer): Thread[] {
+  const entries = unzipText(buf);
+  const byName = new Map(entries.map((e) => [e.name, e.text]));
+  const threads: Thread[] = [];
+  for (const { name, text } of entries) {
+    const base = name.split("/").pop() ?? name;
+    try {
+      if (/\.json$/i.test(base)) {
+        if (base === "channel.json" || base === "index.json" || /^(guild|user|account)/i.test(base)) continue;
+        const data = JSON.parse(text) as unknown;
+        // Discord package: messages/c123/messages.json with a channel.json next to it.
+        if (/messages\/c?\d+\/messages\.json$/i.test(name) && isDiscordPackageRows(data)) {
+          threads.push(parseDiscordPackage(data as Record<string, unknown>[], channelTitle(byName, name)));
+          continue;
+        }
+        const t = jsonThreads(data, name);
+        if (t && (isMetaThread(data) || isTelegram(data) || isDiscordExporter(data))) threads.push(...t);
+      } else if (/\.csv$/i.test(base) && /messages\/c?\d+\/messages\.csv$/i.test(name)) {
+        const { data } = Papa.parse<Record<string, unknown>>(text, { header: true, skipEmptyLines: true });
+        threads.push(parseDiscordPackage(data, channelTitle(byName, name)));
+      } else if (/\.txt$/i.test(base)) {
+        const clean = sanitizeText(text, MAX_TEXT_CHARS);
+        const wa = parseWhatsApp(clean);
+        if (wa) { threads.push({ platform: "whatsapp", title: base.replace(/^WhatsApp Chat with |\.txt$|^_chat\.txt$/g, "") || undefined, msgs: wa }); continue; }
+        const im = parseIMessage(clean);
+        if (im) threads.push({ platform: "imessage", title: base.replace(/\.txt$/, ""), msgs: im });
+      } else if (/\.xml$/i.test(base)) {
+        threads.push(...parseSmsXml(text));
+      }
+    } catch { /* skip unreadable entries */ }
+  }
+  return threads.filter((t) => t.msgs.length);
+}
+
+function channelTitle(files: Map<string, string>, messagesPath: string) {
+  const raw = files.get(messagesPath.replace(/messages\.(json|csv)$/i, "channel.json"));
+  if (!raw) return undefined;
+  try {
+    const c = JSON.parse(raw) as { name?: string; guild?: { name?: string }; recipients?: string[] };
+    return [c.guild?.name, c.name].filter(Boolean).join(" · ") || (c.recipients ? "Direct messages" : undefined);
+  } catch { return undefined; }
 }
 
 // ---- dispatcher --------------------------------------------------------------
@@ -140,13 +204,20 @@ export async function parseFile(buf: ArrayBuffer, ext: AllowedExt, ctx: ParseCon
       return { sourceType: "email", units };
     }
     case "json": {
-      const data = JSON.parse(asText()) as unknown;
-      const rows = Array.isArray(data) ? data : (data as { messages?: unknown[] })?.messages;
-      if (!Array.isArray(rows)) throw new Error("JSON must be an array of messages or an object with a \"messages\" array");
-      return { sourceType: "chat", units: chatToUnits(rowsToMsgs(rows as Record<string, unknown>[]), ctx) };
+      const threads = jsonThreads(JSON.parse(asText()) as unknown, ctx.filename);
+      if (!threads) throw new Error("JSON must be an app export (Instagram, Messenger, Telegram, Discord) or an array of messages");
+      return { sourceType: "chat", units: threadsToUnits(threads, ctx) };
+    }
+    case "xml":
+      return { sourceType: "chat", units: threadsToUnits(parseSmsXml(asText()), ctx) };
+    case "zip": {
+      const threads = zipThreads(buf);
+      if (!threads.length) throw new Error("No chats found in this archive. Supported: Instagram, Messenger, Telegram, Discord, WhatsApp, iMessage and SMS exports.");
+      return { sourceType: "chat", units: threadsToUnits(threads, ctx) };
     }
     case "csv": {
       const { data } = Papa.parse<Record<string, unknown>>(asText(), { header: true, skipEmptyLines: true });
+      if (isDiscordPackageRows(data)) return { sourceType: "chat", units: threadsToUnits([parseDiscordPackage(data)], ctx) };
       const msgs = rowsToMsgs(data);
       if (msgs.length) return { sourceType: "chat", units: chatToUnits(msgs, ctx) };
       return doc(asText());
@@ -154,7 +225,9 @@ export async function parseFile(buf: ArrayBuffer, ext: AllowedExt, ctx: ParseCon
     case "txt": {
       const text = sanitizeText(asText(), MAX_TEXT_CHARS);
       const wa = parseWhatsApp(text);
-      if (wa) return { sourceType: "chat", units: chatToUnits(wa, ctx) };
+      if (wa) return { sourceType: "chat", units: chatToUnits(wa, ctx, { platform: "whatsapp" }) };
+      const im = parseIMessage(text);
+      if (im) return { sourceType: "chat", units: chatToUnits(im, ctx, { platform: "imessage" }) };
       return doc(text);
     }
     case "md":

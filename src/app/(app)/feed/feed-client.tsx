@@ -9,12 +9,14 @@ import { Label } from "@/components/ui/label";
 import { ACCEPT_ATTR, CATEGORIES, extOf, isAllowedExt, MAX_FILE_BYTES, type Category } from "@/lib/ingest/limits";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { ImportGuide } from "./import-guide";
 import { JournalForm } from "./journal-form";
 import type { Job, UploadRow } from "./types";
 
 interface Pending { id: string; file: File; category: Category; knowledge: boolean; style: boolean }
 
-const STYLE_DEFAULT_EXT = new Set(["txt", "md", "docx", "eml", "mbox"]);
+// Chats and emails only contribute messages you sent, so style is safe to default on.
+const STYLE_DEFAULT_EXT = new Set(["txt", "md", "docx", "eml", "mbox", "json", "csv", "xml", "zip"]);
 const fmtBytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 export const selectCls = "h-8 rounded-md border bg-background px-2 text-sm";
 
@@ -96,7 +98,7 @@ export function FeedClient({ userId, defaultAliases, initial }: { userId: string
         <Card>
           <CardHeader>
             <CardTitle>Upload files</CardTitle>
-            <CardDescription>.txt .md .docx .pdf · emails (.eml .mbox) · chats (WhatsApp .txt, .json, .csv) · up to 50 MB</CardDescription>
+            <CardDescription>Documents (.txt .md .docx .pdf), emails (.eml .mbox) and chat exports from your apps (.zip .json .csv .xml .txt) · up to 50 MB</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <button
@@ -109,13 +111,17 @@ export function FeedClient({ userId, defaultAliases, initial }: { userId: string
             >
               <span className="font-medium">Drop files here or click to choose</span>
             </button>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Import from your apps</p>
+              <ImportGuide onPick={() => inputRef.current?.click()} />
+            </div>
             <input ref={inputRef} type="file" multiple accept={ACCEPT_ATTR} className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
 
             {pending.length > 0 && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="aliases">Your name / email in chats and emails</Label>
-                  <Input id="aliases" value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="Steve, steve@example.com" />
+                  <Label htmlFor="aliases">Your name in these chats and emails</Label>
+                  <Input id="aliases" value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="Steph, steph@example.com, stephcalin_ig" />
                   <p className="text-xs text-muted-foreground">Comma-separated. Messages you sent become writing-style samples.</p>
                 </div>
                 {pending.map((p) => (

@@ -5,7 +5,7 @@ export const MAX_EMAILS_PER_MBOX = 5000;
 export const MAX_FACT_CHUNKS_PER_UPLOAD = 48; // caps Claude cost per upload (~30K input tokens)
 export const UPLOADS_PER_HOUR = 40;
 
-export const ALLOWED_EXTENSIONS = ["txt", "md", "docx", "pdf", "eml", "mbox", "json", "csv"] as const;
+export const ALLOWED_EXTENSIONS = ["txt", "md", "docx", "pdf", "eml", "mbox", "json", "csv", "xml", "zip"] as const;
 export type AllowedExt = (typeof ALLOWED_EXTENSIONS)[number];
 export const ACCEPT_ATTR = ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(",");
 
