@@ -12,6 +12,8 @@ const mk = async (tag) => {
 const a = await mk("A"), b = await mk("B");
 const check = (label, ok) => console.log(`${ok ? "PASS" : "FAIL"} ${label}`);
 try {
+  const { error: eLvl } = await a.c.from("ais").insert({ user_id: a.id, name: "cheat", level: 10, xp: 99999, consent_at: new Date().toISOString() });
+  check("A cannot create an AI at a high level", !!eLvl);
   const { data: aiA, error } = await a.c.from("ais").insert({ user_id: a.id, name: "AAI", consent_at: new Date().toISOString() }).select().single();
   check("A creates own AI", !error && aiA);
   const { data: prof } = await a.c.from("profiles").select("first_name").single();
@@ -53,6 +55,12 @@ try {
   check("A cannot fake mention counts", !!e12);
   const { error: e13 } = await b.c.rpc("record_people", { target_ai: aiA.id, target_user: a.id, hits: [{ name: "x" }] });
   check("B cannot call record_people", !!e13);
+  const { error: e14 } = await a.c.from("ais").update({ avatar: "cat:crown" }).eq("id", aiA.id);
+  check("A cannot use a locked cat", !!e14);
+  const { error: e15 } = await a.c.from("ais").update({ avatar: "cat:mochi", theme_bg: "cream" }).eq("id", aiA.id);
+  check("A can use a starter cat", !e15);
+  const { error: e16 } = await a.c.from("ais").update({ theme_bg: "starry" }).eq("id", aiA.id);
+  check("A cannot use a locked theme", !!e16);
   await b.c.rpc("check_rate_limit", { bucket_name: "t", max_hits: 1, window_seconds: 60 });
   const { data: rlDel } = await b.c.from("rate_limits").delete().eq("user_id", b.id).select();
   const { data: again } = await b.c.rpc("check_rate_limit", { bucket_name: "t", max_hits: 1, window_seconds: 60 });

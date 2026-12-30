@@ -13,7 +13,7 @@ export default async function SettingsPage() {
       <h1 className="text-2xl font-medium tracking-tight">Settings</h1>
       <section className="space-y-4">
         <h2 className="text-sm font-medium">Name & look</h2>
-        <AppearanceSettings
+        <AppearanceSettings level={ai.level}
           initialName={ai.name}
           initial={{ avatar: ai.avatar, color: isAccentId(ai.color) ? ai.color : "ink", bg: isBackgroundId(ai.theme_bg) ? ai.theme_bg : "cream" }}
         />

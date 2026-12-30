@@ -1,4 +1,5 @@
 "use client";
+import { AvatarGlyph } from "@/components/ai/ai-avatar";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -6,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { AI } from "@/lib/auth";
 import { BASES } from "@/lib/bases";
+import { unlocksAt } from "@/lib/avatars";
 import { LEVELS, levelForXp, type GrowthStats } from "@/lib/growth";
 import { CATEGORIES } from "@/lib/ingest/limits";
 import { createClient } from "@/lib/supabase/client";
@@ -32,7 +34,7 @@ function LevelRing({ avatar, progress, onClick }: { avatar: string; progress: nu
         <motion.circle cx="60" cy="60" r={r} fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-primary"
           strokeDasharray={c} initial={false} animate={{ strokeDashoffset: c * (1 - Math.max(0.02, progress)) }} transition={{ duration: 1, ease: "easeOut" }} />
       </svg>
-      <span className="absolute inset-3 flex items-center justify-center rounded-full bg-card text-5xl shadow-sm sm:text-6xl">{avatar}</span>
+      <span className="absolute inset-3 flex items-center justify-center rounded-full bg-card text-5xl shadow-sm sm:text-6xl"><AvatarGlyph avatar={avatar} /></span>
     </button>
   );
 }
@@ -224,7 +226,7 @@ export function ProfileClient({ userId, ai: initialAi, stats, posts, facts, mile
         {open && (
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-2xl">{ai.avatar}</span>
+              <AvatarGlyph avatar={ai.avatar} className="text-2xl" />
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{handle}</p>
                 <p className="truncate text-xs text-muted-foreground">{KIND_EMOJI[open.kind]} {open.source} · {day(open.created_at)} · {open.category}</p>
@@ -250,7 +252,18 @@ export function ProfileClient({ userId, ai: initialAi, stats, posts, facts, mile
               return (
                 <li key={l.level} className={cn("flex items-center gap-3 rounded-xl px-3 py-2 text-sm", current && "bg-primary/10")}>
                   <span className={cn("flex size-7 items-center justify-center rounded-full text-xs", done ? "bg-primary text-primary-foreground" : "border text-muted-foreground")}>{l.level}</span>
-                  <span className={cn("flex-1", !done && "text-muted-foreground")}>{l.name}</span>
+                  <span className={cn("flex-1", !done && "text-muted-foreground")}>
+                    {l.name}
+                    {unlocksAt(l.level).length > 0 && l.level > 1 && (
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                        {unlocksAt(l.level).map((u) => (
+                          <span key={u.id} className={cn("inline-flex items-center gap-1 rounded-full border px-1.5 text-[10px]", !done && "opacity-60")}>
+                            {u.kind === "cat" ? <AvatarGlyph avatar={u.id} className="text-xs" /> : "🎨"} {u.label}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </span>
                   <span className="text-xs tabular-nums text-muted-foreground">{done ? (current ? "you are here" : "✓") : `${l.xp.toLocaleString()} XP`}</span>
                 </li>
               );

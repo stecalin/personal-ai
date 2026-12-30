@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { isAccentId, isAvatar, isBackgroundId } from "@/lib/avatars";
+import { accentLevel, avatarLevel, backgroundLevel, isAccentId, isAvatar, isBackgroundId } from "@/lib/avatars";
 import { isBaseId } from "@/lib/bases";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
@@ -22,6 +22,7 @@ export async function createAI(_: OnboardState, form: FormData): Promise<Onboard
   const parsed = schema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { name, base, avatar, color, bg } = parsed.data;
+  if (Math.max(avatarLevel(avatar), accentLevel(color as never), backgroundLevel(bg as never)) > 1) return { error: "That look unlocks later. Keep leveling up!" };
   const supabase = await createClient();
   const { data: ai, error } = await supabase
     .from("ais")

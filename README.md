@@ -133,6 +133,13 @@ Home shows level/XP (Newborn → Twin), stats from one `growth_stats()` SQL call
 
 `npm run test:data` checks edit/forget, cascade deletes, the export contents and delete-everything with a throwaway user.
 
+## People, search, imports and unlockables (all free)
+
+- **Import connectors:** the Feed accepts app exports and explains how to get each one. Instagram and Messenger (`.zip` or `message_1.json`, with Meta's broken accents repaired), WhatsApp (`.zip`/`.txt`), Telegram (`result.json`), Discord (data package `.zip`, `messages.csv`, or DiscordChatExporter JSON), iMessage (`imessage-exporter` text), Android SMS (SMS Backup & Restore `.xml`) and Gmail (Takeout `.mbox`). Zips are unpacked on the server; only text entries are read, with limits on entry count and total size.
+- **People cards** (`/people`): ingestion records everyone you chat or email with, plus known names mentioned in journals, in a `people` table (mention counts, first/last seen, apps). Add notes, relationship and nicknames, merge duplicates, or hide someone. Each card lists the memories that mention them.
+- **Memory search** (`/search`): meaning-based search with Voyage embeddings plus exact keyword hits, with topic/source filters. If the embedding provider is rate-limited it falls back to keyword search.
+- **Unlockable looks:** 12 original costume cats and extra themes/accents unlock from levels 2-10. Rules live in `src/lib/avatars.ts` and are enforced in the database by `unlock_level()` and a trigger on `ais`.
+
 ## Security
 
 - Secrets live only in `.env.local` / Vercel env. The service-role and Anthropic keys are only read in server code (`server-only` imports).

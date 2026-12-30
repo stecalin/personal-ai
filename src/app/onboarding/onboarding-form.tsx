@@ -12,7 +12,7 @@ import { createAI, type OnboardState } from "./actions";
 export function OnboardingForm({ defaultName }: { defaultName: string }) {
   const [state, action, pending] = useActionState<OnboardState, FormData>(createAI, {});
   const [name, setName] = useState(defaultName);
-  const [look, setLook] = useState<Appearance>({ avatar: "🌱", color: "ink", bg: "cream" });
+  const [look, setLook] = useState<Appearance>({ avatar: "cat:mochi", color: "ink", bg: "cream" });
   const [base, setBase] = useState<BaseId>("regular");
   const [consent, setConsent] = useState(false);
 

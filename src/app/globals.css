@@ -142,6 +142,23 @@
   --border: oklch(0.32 0.01 60); --input: oklch(0.34 0.01 60);
 }
 
+[data-bg="butter"] { --background: oklch(0.965 0.03 95); --card: oklch(0.985 0.018 95); --popover: oklch(0.985 0.018 95); --muted: oklch(0.935 0.035 95); --secondary: oklch(0.935 0.035 95); --accent: oklch(0.93 0.038 95); --border: oklch(0.9 0.04 92); --input: oklch(0.9 0.04 92); }
+[data-bg="peach"] { --background: oklch(0.945 0.03 55); --card: oklch(0.975 0.016 55); --popover: oklch(0.975 0.016 55); --muted: oklch(0.915 0.035 55); --secondary: oklch(0.915 0.035 55); --accent: oklch(0.91 0.038 55); --border: oklch(0.88 0.035 55); --input: oklch(0.88 0.035 55); }
+[data-bg="lilac"] { --background: oklch(0.945 0.02 300); --card: oklch(0.975 0.01 300); --popover: oklch(0.975 0.01 300); --muted: oklch(0.915 0.025 300); --secondary: oklch(0.915 0.025 300); --accent: oklch(0.91 0.028 300); --border: oklch(0.88 0.025 300); --input: oklch(0.88 0.025 300); }
+[data-bg="sky"] { --background: oklch(0.95 0.02 235); --card: oklch(0.978 0.01 235); --popover: oklch(0.978 0.01 235); --muted: oklch(0.92 0.025 235); --secondary: oklch(0.92 0.025 235); --accent: oklch(0.915 0.028 235); --border: oklch(0.885 0.025 235); --input: oklch(0.885 0.025 235); }
+[data-bg="sakura"] {
+  --background: oklch(0.96 0.018 355); --card: oklch(0.982 0.009 355); --popover: oklch(0.982 0.009 355); --muted: oklch(0.93 0.025 355); --secondary: oklch(0.93 0.025 355); --accent: oklch(0.925 0.028 355); --border: oklch(0.89 0.03 355); --input: oklch(0.89 0.03 355);
+  background-image: radial-gradient(oklch(0.88 0.05 355 / 0.45) 2.5px, transparent 3px), radial-gradient(oklch(0.9 0.04 355 / 0.35) 2px, transparent 2.5px);
+  background-size: 140px 140px, 90px 90px; background-position: 0 0, 45px 60px;
+}
+[data-bg="starry"] {
+  --background: oklch(0.24 0.045 270); --foreground: oklch(0.95 0.015 90); --card: oklch(0.28 0.045 270); --card-foreground: oklch(0.95 0.015 90);
+  --popover: oklch(0.28 0.045 270); --popover-foreground: oklch(0.95 0.015 90); --muted: oklch(0.32 0.045 270); --secondary: oklch(0.32 0.045 270);
+  --secondary-foreground: oklch(0.95 0.015 90); --muted-foreground: oklch(0.74 0.03 260); --accent: oklch(0.33 0.045 270); --accent-foreground: oklch(0.95 0.015 90);
+  --border: oklch(0.38 0.045 270); --input: oklch(0.4 0.045 270);
+  background-image: radial-gradient(oklch(0.97 0.06 95 / 0.8) 1px, transparent 1.5px), radial-gradient(oklch(0.97 0.04 95 / 0.5) 1px, transparent 1.5px);
+  background-size: 120px 120px, 70px 70px; background-position: 0 0, 35px 50px;
+}
 [data-accent="ink"] { --primary: oklch(0.25 0.01 60); --primary-foreground: oklch(0.975 0.012 85); --ring: oklch(0.45 0.01 60); }
 [data-bg="ink"][data-accent="ink"] { --primary: oklch(0.93 0.012 85); --primary-foreground: oklch(0.2 0.008 60); --ring: oklch(0.7 0.01 80); }
 [data-accent="clay"] { --primary: oklch(0.6 0.13 40); --primary-foreground: oklch(0.99 0.006 85); --ring: oklch(0.6 0.13 40); }
@@ -149,6 +166,11 @@
 [data-accent="ocean"] { --primary: oklch(0.5 0.1 245); --primary-foreground: oklch(0.99 0.006 85); --ring: oklch(0.5 0.1 245); }
 [data-accent="plum"] { --primary: oklch(0.48 0.12 330); --primary-foreground: oklch(0.99 0.006 85); --ring: oklch(0.48 0.12 330); }
 [data-accent="gold"] { --primary: oklch(0.72 0.12 80); --primary-foreground: oklch(0.22 0.01 60); --ring: oklch(0.72 0.12 80); }
+[data-accent="berry"] { --primary: oklch(0.6 0.16 10); --primary-foreground: oklch(0.99 0.006 85); --ring: oklch(0.6 0.16 10); }
+[data-accent="matcha"] { --primary: oklch(0.6 0.12 125); --primary-foreground: oklch(0.99 0.006 85); --ring: oklch(0.6 0.12 125); }
+[data-accent="tangerine"] { --primary: oklch(0.68 0.15 55); --primary-foreground: oklch(0.2 0.01 60); --ring: oklch(0.68 0.15 55); }
+[data-accent="lilac"] { --primary: oklch(0.62 0.12 295); --primary-foreground: oklch(0.99 0.006 85); --ring: oklch(0.62 0.12 295); }
+[data-bg="starry"][data-accent="ink"] { --primary: oklch(0.93 0.03 90); --primary-foreground: oklch(0.24 0.045 270); --ring: oklch(0.75 0.03 90); }
 
 /* ---- Rendered markdown in chat ------------------------------------------ */
 .md { line-height: 1.65; overflow-wrap: anywhere; }
