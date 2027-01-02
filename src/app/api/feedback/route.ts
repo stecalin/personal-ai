@@ -3,6 +3,7 @@ import { z } from "zod";
 import { apiAuth, jsonError, uploadRateLimited } from "@/lib/api/guard";
 import { rateLimit } from "@/lib/api/rate-limit";
 import { XP } from "@/lib/growth";
+import { syncAchievementsSafe } from "@/lib/achievements-server";
 import { awardXp } from "@/lib/growth-server";
 import { runJob } from "@/lib/ingest/pipeline";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -53,6 +54,6 @@ export async function POST(req: Request) {
       if (job) { after(() => runJob(job.id)); savedAsSample = true; firstRating = true; }
     }
   }
-  if (firstRating) after(() => awardXp(createAdminClient(), user.id, ai.id, XP.feedback));
+  if (firstRating) after(async () => { const admin = createAdminClient(); await awardXp(admin, user.id, ai.id, XP.feedback); await syncAchievementsSafe(admin, user.id, ai.id); });
   return NextResponse.json({ ok: true, savedAsSample });
 }

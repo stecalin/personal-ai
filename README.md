@@ -63,6 +63,7 @@ The app runs without Supabase keys (auth is skipped) so you can see the scaffold
 | `npm run test:data` | Memory manager, export, delete-everything |
 | `npm run test:chats` | Chat sidebar: pin, rename, delete |
 | `npm run test:search` | Memory search API (needs `npm run dev` running) |
+| `npm run test:achievements` | Badges are granted once, XP once, users can't award themselves |
 
 ## Feeding your AI (ingestion)
 
@@ -132,6 +133,10 @@ Home shows level/XP (Newborn → Twin), stats from one `growth_stats()` SQL call
 - **/privacy**: what's stored, where, which providers process it (Voyage for embeddings, Anthropic for Claude features), no trackers, and your controls.
 
 `npm run test:data` checks edit/forget, cascade deletes, the export contents and delete-everything with a throwaway user.
+
+## Achievements (free)
+
+22 badges (bronze +15 XP, silver +40, gold +100) for uploads, words, journal streaks, people, chats, feedback, studio edits, topics and levels. Definitions live in `src/lib/achievements.ts` (never rename a key). The server grants them after imports and feedback, and when the profile opens. Users can read their badges but can't write them. See the Badges tab on the profile.
 
 ## People, search, imports and unlockables (all free)
 

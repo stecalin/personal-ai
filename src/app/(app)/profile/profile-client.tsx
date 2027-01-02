@@ -4,7 +4,9 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AchievementsGrid } from "@/components/achievements-grid";
 import { Button } from "@/components/ui/button";
+import { ACHIEVEMENTS, type AllStats } from "@/lib/achievements";
 import type { AI } from "@/lib/auth";
 import { BASES } from "@/lib/bases";
 import { unlocksAt } from "@/lib/avatars";
@@ -17,7 +19,7 @@ import { LevelUp } from "../dashboard/level-up";
 export interface Post { id: string; kind: "document" | "email" | "chat" | "journal"; category: string; created_at: string; title: string; body: string; source: string }
 interface Fact { id: string; subject: string; predicate: string; object: string; category: string; created_at: string }
 interface Milestone { id: string; type: string; title: string; created_at: string; xp_delta: number }
-type Tab = "memories" | "facts" | "milestones";
+type Tab = "memories" | "facts" | "badges" | "milestones";
 
 const CAT_EMOJI: Record<string, string> = { family: "🏡", work: "💼", school: "🎓", hobbies: "🎨", health: "🌿", goals: "🎯", other: "✨" };
 const KIND_EMOJI: Record<string, string> = { email: "✉️", chat: "💬", journal: "📝", document: "📄" };
@@ -61,8 +63,9 @@ function Modal({ open, onClose, children }: { open: boolean; onClose: () => void
   );
 }
 
-export function ProfileClient({ userId, ai: initialAi, stats, posts, facts, milestones, bio }: {
-  userId: string; ai: AI; stats: GrowthStats; posts: Post[]; facts: Fact[]; milestones: Milestone[]; bio: string | null;
+export function ProfileClient({ userId, ai: initialAi, stats, allStats, badges, fresh, posts, facts, milestones, bio }: {
+  userId: string; ai: AI; stats: GrowthStats; allStats: AllStats | null; badges: { key: string; unlocked_at: string }[]; fresh: string[];
+  posts: Post[]; facts: Fact[]; milestones: Milestone[]; bio: string | null;
 }) {
   const [supabase] = useState(createClient);
   const [ai, setAi] = useState(initialAi);
@@ -73,6 +76,17 @@ export function ProfileClient({ userId, ai: initialAi, stats, posts, facts, mile
   const [levelUp, setLevelUp] = useState(false);
   const [liked, setLiked] = useState<Set<string>>(() => new Set());
   const [burst, setBurst] = useState<string | null>(null);
+
+  // Celebrate badges unlocked since the last visit.
+  useEffect(() => {
+    if (!fresh.length) return;
+    for (const k of fresh) {
+      const a = ACHIEVEMENTS.find((x) => x.key === k);
+      if (a) toast.success(`${a.emoji} Badge unlocked: ${a.title}`, { description: a.desc });
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTab("badges");
+  }, [fresh]);
 
   // Likes are just for fun: kept on this device only.
   useEffect(() => {
@@ -122,10 +136,11 @@ export function ProfileClient({ userId, ai: initialAi, stats, posts, facts, mile
               <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(`${ai.name} · Level ${lvl.level} ${lvl.name} on MyAI`); toast.success("Copied"); }}>Share</Button>
             </div>
           </div>
-          <ul className="flex gap-6 text-sm sm:gap-8">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm sm:gap-8">
             <li><span className="font-medium tabular-nums">{fmt(stats.memories)}</span> <span className="text-muted-foreground">memories</span></li>
             <li><span className="font-medium tabular-nums">{fmt(stats.facts)}</span> <span className="text-muted-foreground">facts</span></li>
             <li><span className="font-medium tabular-nums">{fmt(stats.words)}</span> <span className="text-muted-foreground">words</span></li>
+            <li><button type="button" onClick={() => setTab("badges")} className="hover:underline"><span className="font-medium tabular-nums">{badges.length}</span> <span className="text-muted-foreground">badges</span></button></li>
           </ul>
           <div className="space-y-0.5 text-sm">
             <p className="font-medium">{ai.name}</p>
@@ -152,8 +167,8 @@ export function ProfileClient({ userId, ai: initialAi, stats, posts, facts, mile
       </div>
 
       {/* Tabs */}
-      <nav className="flex justify-center gap-10 border-t text-xs uppercase tracking-widest">
-        {(["memories", "facts", "milestones"] as Tab[]).map((t) => (
+      <nav className="flex justify-center gap-6 border-t sm:gap-10 text-xs uppercase tracking-widest">
+        {(["memories", "facts", "badges", "milestones"] as Tab[]).map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)}
             className={cn("-mt-px border-t py-3 transition", tab === t ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
             {t}
@@ -208,6 +223,8 @@ export function ProfileClient({ userId, ai: initialAi, stats, posts, facts, mile
           ))}
         </div>
       ))}
+
+      {tab === "badges" && <AchievementsGrid stats={allStats} badges={badges} fresh={fresh} />}
 
       {tab === "milestones" && (milestones.length === 0 ? <Empty text="No milestones yet." /> : (
         <ol className="mx-auto max-w-md space-y-4 border-l pl-6">
@@ -269,7 +286,7 @@ export function ProfileClient({ userId, ai: initialAi, stats, posts, facts, mile
               );
             })}
           </ol>
-          <p className="text-xs text-muted-foreground">Earn XP by uploading (+10), every 100 words read (+1), facts learned (+3), journal entries (+5) and feedback (+2).</p>
+          <p className="text-xs text-muted-foreground">Earn XP by uploading (+10), every 100 words read (+1), facts learned (+3), journal entries (+5), feedback (+2) and badges (+15 to +100).</p>
         </div>
       </Modal>
     </div>

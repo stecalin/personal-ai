@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ClaudeUnavailableError } from "@/lib/ai/claude";
 import { embedAll, toVector } from "@/lib/embeddings";
+import { syncAchievementsSafe } from "@/lib/achievements-server";
 import { awardXp } from "@/lib/growth-server";
 import { refreshStyleProfile } from "@/lib/style/refresh";
 import { XP } from "@/lib/growth";
@@ -200,6 +201,7 @@ export async function runJob(jobId: string): Promise<void> {
     const label = upload.kind === "journal" ? "a new memory" : upload.kind === "studio_edit" ? "your edited draft" : upload.filename;
     await event("upload_done", `Read ${label}`, { words, chunks: all.length, facts: factsAdded, facts_status: factsStatus, style_chunks: styleChunks }, xp);
     await awardXp(admin, userId, upload.ai_id, xp);
+    await syncAchievementsSafe(admin, userId, upload.ai_id);
     if (styleChunks > 0) {
       await setJob({ step: "updating style", progress: 99 });
       await refreshStyleProfile(admin, userId, upload.ai_id).catch((e) => console.error("[style] refresh failed:", e));

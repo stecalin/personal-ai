@@ -14,7 +14,7 @@ function ago(iso: string, now: number) {
   return rtf.format(Math.round(h / 24), "day");
 }
 
-const ICON: Record<string, string> = { learned_fact: "✦", upload_done: "◦", level_up: "▲", style_updated: "✎", born: "✧" };
+const ICON: Record<string, string> = { learned_fact: "✦", upload_done: "◦", level_up: "▲", style_updated: "✎", born: "✧", achievement: "★" };
 
 export function Timeline({ events }: { events: EventRow[] }) {
   const [now, setNow] = useState(() => Date.now());
